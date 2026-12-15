@@ -191,7 +191,7 @@ export default function LandingPage({ onLaunch }: LandingPageProps) {
                 <span className="font-bold text-[#94A3B8]">STREAMING CLIENT OK</span>
               </div>
               <div>•</div>
-              <div>LATENCY: &lt;0.5ms</div>
+              <div>MODE: event-driven</div>
               <div>•</div>
               <div>ENGINE: Python 3.11</div>
             </div>
@@ -452,7 +452,7 @@ export default function LandingPage({ onLaunch }: LandingPageProps) {
               />
               <RigorFeatureCard
                 title="Apache Parquet Cache Storage"
-                description="Stores high-volume daily time series in snappy compressed local Parquet tables, lowering cache file reading scanned latency to under 0.2 milliseconds."
+                description="Stores daily price history in snappy-compressed local Parquet files, so loading a symbol is a single columnar file read."
               />
             </div>
           </div>

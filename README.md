@@ -3,8 +3,8 @@
 **The web application and API interface for the Strategy Research Platform. It integrates a Next.js frontend and a FastAPI backend with PostgreSQL persistence, JWT user authentication, real-time WebSocket streaming, and LLM-assisted strategy analysis.**
 
 Part of the three-component Strategy Research Platform:
-- [Market Data Pipeline](file:///Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Backtester-Oriented-Market-Data-Pipeline) — Data ingestion & storage
-- [Event-Driven Backtesting Engine](file:///Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Event-Driven-Backtesting-Engine) — Core event simulation engine
+- [Market Data Pipeline](https://github.com/khushal0811/Backtester-Oriented-Market-Data-Pipeline) — Data ingestion & storage
+- [Event-Driven Backtesting Engine](https://github.com/khushal0811/Event-Driven-Backtesting-Engine) — Core event simulation engine
 - **Strategy Research Terminal** — Full-stack UI & REST/WS APIs (this component)
 
 ---
@@ -102,9 +102,9 @@ strategy-research-terminal/
 Create a `.env` file inside `strategy-research-terminal/backend/.env`:
 ```env
 # Module Paths
-DATA_DIR=/Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Backtester-Oriented-Market-Data-Pipeline/data
-ENGINE_PATH=/Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Event-Driven-Backtesting-Engine
-PIPELINE_PATH=/Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Backtester-Oriented-Market-Data-Pipeline
+DATA_DIR=/path/to/Backtester-Oriented-Market-Data-Pipeline/data
+ENGINE_PATH=/path/to/Event-Driven-Backtesting-Engine
+PIPELINE_PATH=/path/to/Backtester-Oriented-Market-Data-Pipeline
 
 # Security Credentials
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/strategy_terminal

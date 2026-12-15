@@ -30,7 +30,7 @@ strategy-research-terminal/frontend         ✗ NOT STARTED — BUILD AFTER BACK
 ## Repository Locations
 
 ```
-/Users/khushalarora/Documents/Career/Trading-System-Workspace/
+/path/to/workspace/
 ├── market-data-pipeline/
 │   ├── Backtester-Oriented-Market-Data-Pipeline/    ← Pipeline repo
 │   └── Event-Driven-Backtesting-Engine/             ← Engine repo
@@ -161,9 +161,9 @@ def health():
 
 Create `backend/.env`:
 ```bash
-DATA_DIR=/Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Backtester-Oriented-Market-Data-Pipeline/data
-ENGINE_PATH=/Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Event-Driven-Backtesting-Engine
-PIPELINE_PATH=/Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Backtester-Oriented-Market-Data-Pipeline
+DATA_DIR=/path/to/Backtester-Oriented-Market-Data-Pipeline/data
+ENGINE_PATH=/path/to/Event-Driven-Backtesting-Engine
+PIPELINE_PATH=/path/to/Backtester-Oriented-Market-Data-Pipeline
 ```
 
 Create `backend/config.py`:
