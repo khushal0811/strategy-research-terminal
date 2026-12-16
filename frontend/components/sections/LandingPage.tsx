@@ -473,7 +473,7 @@ export default function LandingPage({ onLaunch }: LandingPageProps) {
               Systems Architect & Quantitative Developer
             </p>
             <p className="text-xs text-[#94A3B8] leading-relaxed max-w-xl mx-auto font-sans">
-              Strategy Research Terminal is an institutional-grade, open-source backtesting system. It was designed from the ground up to demonstrate event-driven architecture models, Snappy-compressed Parquet IO data pipelines, real-time WebSocket binary streaming frameworks, and comprehensive test suite validation.
+              Strategy Research Terminal is an open-source backtesting project for people who are curious about trading. It was designed from the ground up to demonstrate event-driven architecture models, Snappy-compressed Parquet IO data pipelines, real-time WebSocket binary streaming frameworks, and comprehensive test suite validation.
             </p>
           </div>
 

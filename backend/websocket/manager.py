@@ -37,7 +37,9 @@ Messages added by this layer:
 """
 
 import asyncio
+import os
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 from fastapi import WebSocket
@@ -158,7 +160,43 @@ def _run_engine_in_thread(req, emit_fn, shutdown_event: threading.Event) -> dict
 # Main streaming coroutine
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Concurrency limit
+# ---------------------------------------------------------------------------
+# The engine is CPU-bound pure Python, so threads share one core's worth of work
+# (the GIL) and every extra concurrent run slows the others and the event loop
+# that serves WebSocket traffic. Rather than let that degrade silently, runs get a
+# small dedicated pool and anything beyond it is told to try again shortly.
+# Raise BACKTEST_MAX_CONCURRENT only if the host has cores to spare.
+MAX_CONCURRENT_RUNS = max(1, int(os.environ.get("BACKTEST_MAX_CONCURRENT", "2")))
+_EXECUTOR = ThreadPoolExecutor(max_workers=MAX_CONCURRENT_RUNS, thread_name_prefix="backtest")
+_active_runs = 0
+
+
 async def run_and_stream(
+    websocket: WebSocket,
+    req,
+    user_id: Optional[str] = None,
+) -> None:
+    """Admission control around the real run: refuse politely when the server is full."""
+    global _active_runs
+    if _active_runs >= MAX_CONCURRENT_RUNS:
+        await websocket.send_json({
+            "type": "error",
+            "message": (
+                f"The server is running {MAX_CONCURRENT_RUNS} backtests already. "
+                "Please try again in a few seconds."
+            ),
+        })
+        return
+    _active_runs += 1
+    try:
+        await _run_and_stream(websocket, req, user_id)
+    finally:
+        _active_runs -= 1
+
+
+async def _run_and_stream(
     websocket: WebSocket,
     req,
     user_id: Optional[str] = None,
@@ -211,9 +249,9 @@ async def run_and_stream(
         asyncio.run_coroutine_threadsafe(queue.put(message), loop)
 
     # ------------------------------------------------------------------
-    # Launch engine — non-blocking (runs in default ThreadPoolExecutor)
+    # Launch engine — non-blocking (runs in the dedicated, size-limited executor)
     # ------------------------------------------------------------------
-    future = loop.run_in_executor(None, _run_engine_in_thread, req, emit, disconnected)
+    future = loop.run_in_executor(_EXECUTOR, _run_engine_in_thread, req, emit, disconnected)
 
     # ------------------------------------------------------------------
     # Background task to read incoming client control messages

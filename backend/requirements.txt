@@ -6,6 +6,7 @@ websockets
 python-multipart
 python-dotenv
 sqlalchemy[asyncio]
+alembic
 greenlet
 asyncpg
 httpx

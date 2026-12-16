@@ -66,32 +66,31 @@ async def get_db():
         yield session
 
 
+def run_migrations() -> None:
+    """
+    Bring the database to the latest schema with Alembic (blocking).
+
+    The schema changes through versioned files in backend/alembic/versions, never by
+    create_all(). Revision 0001 is idempotent, so a database that predates Alembic is
+    upgraded in place. To change the schema:
+
+        cd backend
+        alembic revision --autogenerate -m "describe the change"
+        # review the generated file, then it applies on the next startup
+    """
+    from pathlib import Path
+    from alembic import command
+    from alembic.config import Config
+
+    here = Path(__file__).resolve().parent.parent
+    cfg = Config(str(here / "alembic.ini"))
+    cfg.set_main_option("script_location", str(here / "alembic"))
+    command.upgrade(cfg, "head")
+
+
 async def create_tables():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    """Apply pending migrations. Kept under its old name so callers do not change."""
+    import asyncio
 
-    # Self-healing migrations: bring an older table up to the current shape without
-    # a migration tool. Each statement is best-effort, so a fresh database (where
-    # create_all already built the current schema) simply reports and moves on.
-    from sqlalchemy import text
-
-    statements = [
-        # Added when the trades log moved out of the metrics JSON blob
-        "ALTER TABLE backtest_runs ADD COLUMN IF NOT EXISTS trades JSON;",
-        # Supabase Auth owns identity now; these hold the display fields
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(255);",
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(512);",
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS provider VARCHAR(32);",
-        # Columns from the old password-based auth. Relax them so sign-in still works
-        # on a database created before this change.
-        "ALTER TABLE users ALTER COLUMN password DROP NOT NULL;",
-        "ALTER TABLE users ALTER COLUMN username DROP NOT NULL;",
-        "ALTER TABLE users ALTER COLUMN email DROP NOT NULL;",
-    ]
-
-    for statement in statements:
-        try:
-            async with engine.begin() as conn:
-                await conn.execute(text(statement))
-        except Exception as e:
-            print(f"Auto-migration skipped ({statement.split()[2]}): {e}")
+    # Alembic's env.py runs its own event loop, so run it off the server's loop.
+    await asyncio.to_thread(run_migrations)

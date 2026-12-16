@@ -176,7 +176,7 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
             step="6"
             title="Read the AI Report"
             description="After the backtest completes, an AI-generated performance report appears with an executive summary, return analysis, risk assessment, and optimization recommendations."
-            tip="This requires a Groq API key — set it in the LLM Settings collapsible section, or set GROQ_API_KEY as a server environment variable."
+            tip="The copilot needs you to be signed in. It uses the server's Groq key, or your own key if you enter one in the LLM Settings section."
           />
         </div>
 

@@ -4,7 +4,7 @@ import ToastManager from "@/components/notifications/ToastManager";
 
 export const metadata: Metadata = {
   title: "Strategy Research Terminal | Quantitative Backtesting Suite",
-  description: "Institutional-grade quantitative backtesting terminal. Resolve trading strategies and asset universes with LLMs, execute deterministic event-driven simulations, and stream live risk metrics.",
+  description: "A backtesting terminal for people interested in trading. Resolve trading strategies and asset universes with LLMs, execute deterministic event-driven simulations, and stream live risk metrics.",
 };
 
 export default function RootLayout({

@@ -24,10 +24,12 @@ interface TerminalStoreActions {
  */
 export function connectBacktest(runId: string, store: TerminalStoreActions): WebSocket {
   const token = useAuthStore.getState().accessToken
-  const wsUrl = token
-    ? `${WS_URL}/ws/backtest/${runId}?token=${token}`
-    : `${WS_URL}/ws/backtest/${runId}`
-  const ws = new WebSocket(wsUrl)
+  // The token is NOT put in the URL: URLs end up in proxy, load balancer and browser
+  // logs. It is sent as the first message once the socket is open instead.
+  const ws = new WebSocket(`${WS_URL}/ws/backtest/${runId}`)
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'auth', token: token ?? null }))
+  }
 
   // Store active WebSocket reference in Zustand
   store.setWsRef(ws)
