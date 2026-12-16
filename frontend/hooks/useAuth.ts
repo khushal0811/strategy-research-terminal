@@ -32,7 +32,15 @@ export async function signInWithPassword(email: string, password: string) {
  * to confirm their email before they get a session.
  */
 export async function signUpWithPassword(email: string, password: string) {
-  const { data, error } = await supabase.auth.signUp({ email, password })
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      // Where the confirmation email sends the user. It must be listed under
+      // Authentication -> URL Configuration -> Redirect URLs in Supabase.
+      emailRedirectTo: `${window.location.origin}/terminal`,
+    },
+  })
   if (error) throw new Error(error.message)
   return { needsConfirmation: !data.session }
 }
