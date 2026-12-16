@@ -118,12 +118,12 @@ export default function AccessScreen() {
   const labelClass = 'text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground'
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-      {/* Faint grid, like a drafting sheet */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.25] [background-image:linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [background-size:24px_24px]"
-      />
+    <div className="relative min-h-screen flex flex-col overflow-hidden bg-background text-foreground">
+      {/* The portfolio's aurora background */}
+      <div className="aurora" aria-hidden>
+        <div className="aurora__layer" />
+      </div>
+      <div className="aurora-fade" aria-hidden />
 
       <header className="relative z-10 flex items-center justify-between border-b border-border/80 bg-background/80 px-6 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
