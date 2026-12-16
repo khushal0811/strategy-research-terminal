@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 
-// Sign-up happens through the providers on the login page, so this route just forwards.
+// Create-account is a tab on the home page.
 export default function RegisterPage() {
-  redirect('/login')
+  redirect('/')
 }

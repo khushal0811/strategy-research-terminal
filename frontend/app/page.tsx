@@ -1,8 +1,5 @@
-'use client'
-
-import React from 'react'
-import LandingPage from '@/components/sections/LandingPage'
+import AccessScreen from '@/components/auth/AccessScreen'
 
 export default function Home() {
-  return <LandingPage />
+  return <AccessScreen />
 }

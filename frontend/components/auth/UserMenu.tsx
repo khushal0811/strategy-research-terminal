@@ -28,7 +28,7 @@ export default function UserMenu({ onOpenSettings }: UserMenuProps) {
   if (!user) {
     return (
       <button
-        onClick={() => router.push('/login')}
+        onClick={() => router.push('/')}
         className="flex items-center space-x-1.5 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground border border-border bg-card hover:bg-accent/40 rounded transition-all cursor-pointer select-none"
       >
         <User className="h-3 w-3" />
@@ -69,7 +69,7 @@ export default function UserMenu({ onOpenSettings }: UserMenuProps) {
               await logout()
               // Hard navigation: guarantees the app state is rebuilt from storage
               // after the session is gone, so the user is not bounced back in.
-              window.location.replace('/login')
+              window.location.replace('/')
             }}
             className="flex items-center w-full px-3 py-2 text-xs text-destructive hover:bg-destructive/10 transition-all font-sans text-left cursor-pointer"
           >

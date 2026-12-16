@@ -168,7 +168,7 @@ export default function ResetPasswordPage() {
           </CardContent>
 
           <CardFooter className="justify-center">
-            <Link href="/login" className="text-xs text-primary hover:underline font-semibold">
+            <Link href="/" className="text-xs text-primary hover:underline font-semibold">
               Back to sign in
             </Link>
           </CardFooter>
