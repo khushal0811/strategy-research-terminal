@@ -1,6 +1,17 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import ToastManager from "@/components/notifications/ToastManager";
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains",
+  display: "swap",
+});
+
+export const viewport: Viewport = {
+  colorScheme: "dark",
+};
 
 export const metadata: Metadata = {
   title: "Strategy Research Terminal | Quantitative Backtesting Suite",
@@ -15,9 +26,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="h-full antialiased dark"
+      className={`h-full antialiased dark ${mono.variable}`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
+      <body className="min-h-full flex flex-col bg-background text-foreground font-mono">
         {children}
         <ToastManager />
       </body>

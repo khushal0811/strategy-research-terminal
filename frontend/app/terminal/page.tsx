@@ -32,7 +32,7 @@ import UserMenu from '@/components/auth/UserMenu'
 import AccountSettings from '@/components/settings/AccountSettings'
 import RunHistory from '@/components/history/RunHistory'
 
-import { Shield, TrendingUp, Cpu, Sun, Moon, Info, RotateCcw } from 'lucide-react'
+import { TrendingUp, Info, RotateCcw } from 'lucide-react'
 
 export default function TerminalDashboard() {
   const store = useTerminalStore()
@@ -55,7 +55,6 @@ export default function TerminalDashboard() {
 
   const { accessToken, setUser } = useAuthStore()
 
-  const [theme, setTheme] = React.useState<'light' | 'dark'>('dark')
   const [llmSettingsOpen, setLlmSettingsOpen] = React.useState(false)
   const [overlayOpen, setOverlayOpen] = React.useState(false) // Start as false for terminal direct access
   const [settingsOpen, setSettingsOpen] = React.useState(false)
@@ -84,29 +83,6 @@ export default function TerminalDashboard() {
     }
     loadUser()
   }, [accessToken])
-
-  // Hydrate theme on mount
-  React.useEffect(() => {
-    const saved = localStorage.getItem('theme') as 'light' | 'dark' | null
-    const initialTheme = saved || 'dark'
-    setTheme(initialTheme)
-    if (initialTheme === 'dark') {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-  }, [])
-
-  const toggleTheme = () => {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark'
-    setTheme(nextTheme)
-    localStorage.setItem('theme', nextTheme)
-    if (nextTheme === 'dark') {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-  }
 
   const handleRun = async () => {
     // 1. Reset previous run
@@ -165,11 +141,11 @@ export default function TerminalDashboard() {
               <TrendingUp className="h-4.5 w-4.5 text-primary" />
             </div>
             <div>
-              <h1 className="text-sm font-extrabold tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/80 font-sans uppercase">
+              <h1 className="text-sm font-semibold tracking-tight">
                 Strategy Research Terminal
               </h1>
-              <p className="text-[9px] text-muted-foreground font-mono uppercase tracking-tight">
-                Deterministic Engine Version 2.4.0
+              <p className="text-[10px] text-muted-foreground">
+                Event-driven backtesting
               </p>
             </div>
           </div>
@@ -203,25 +179,6 @@ export default function TerminalDashboard() {
                          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Info className="h-3 w-3" />
-            </button>
-            <div className="hidden sm:flex items-center space-x-1.5 text-[10px] text-muted-foreground border border-border bg-card px-2 py-0.5 rounded font-mono">
-              <Cpu className="h-3 w-3 text-emerald-500" />
-              <span>ENGINE: <strong className="text-foreground">ONLINE</strong></span>
-            </div>
-            <div className="hidden sm:flex items-center space-x-1.5 text-[10px] text-muted-foreground border border-border bg-card px-2 py-0.5 rounded font-mono">
-              <Shield className="h-3 w-3 text-amber-500" />
-              <span>SANDBOX: <strong className="text-foreground">ACTIVE</strong></span>
-            </div>
-            <button
-              onClick={toggleTheme}
-              className="flex items-center justify-center w-6 h-6 rounded border border-border bg-card hover:bg-accent/40 text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-3.5 w-3.5 text-amber-500" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 text-indigo-500" />
-              )}
             </button>
             <UserMenu onOpenSettings={() => setSettingsOpen(true)} />
           </div>

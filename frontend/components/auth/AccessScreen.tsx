@@ -122,7 +122,7 @@ export default function AccessScreen() {
       {/* Faint grid, like a drafting sheet */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [background-size:24px_24px]"
+        className="pointer-events-none absolute inset-0 opacity-[0.25] [background-image:linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [background-size:24px_24px]"
       />
 
       <header className="relative z-10 flex items-center justify-between border-b border-border/80 bg-background/80 px-6 py-3 backdrop-blur">
@@ -149,13 +149,15 @@ export default function AccessScreen() {
         <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
           {/* Left: what it is */}
           <section>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-              // Sign in, or go straight to the terminal
+            <p className="flex items-center gap-2 text-[13px]">
+              <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />
+              <span className="font-semibold text-foreground">Sign in</span>
+              <span className="text-muted-foreground">(or go straight to the terminal)</span>
             </p>
-            <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
               Test a trading idea against history.
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">
               Describe a strategy or pick a preset, run it on historical prices, and watch the
               equity curve, trades and metrics fill in live. A learning project, not financial advice.
             </p>

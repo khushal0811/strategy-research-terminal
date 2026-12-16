@@ -141,7 +141,7 @@ export default function EquityCurve() {
 
           <div>
             <span className="text-muted-foreground text-[9px] block uppercase font-sans font-semibold mb-0.5 tracking-wider">
-              Alpha vs SPY
+              Excess vs SPY
             </span>
             <span className={`font-bold ${metrics && metrics.alpha !== null ? (alphaVal >= 0 ? 'text-emerald-500' : 'text-destructive') : 'text-foreground'}`}>
               {alphaStr}

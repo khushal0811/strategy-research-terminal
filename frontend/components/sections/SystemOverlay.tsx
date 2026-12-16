@@ -126,7 +126,7 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
         <div className="px-8 py-6 space-y-5">
           <GuideStep
             icon={<MessageSquare className="h-4 w-4" />}
-            iconBg="bg-violet-500/10 border-violet-500/20 text-violet-500"
+            iconBg="bg-primary/10 border-primary/30 text-primary"
             step="1"
             title="Describe Your Strategy"
             description="Use the Strategy Config panel on the left. Choose 'Natural Language' and type something like:"
@@ -136,7 +136,7 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
 
           <GuideStep
             icon={<ListPlus className="h-4 w-4" />}
-            iconBg="bg-blue-500/10 border-blue-500/20 text-blue-500"
+            iconBg="bg-primary/10 border-primary/30 text-primary"
             step="2"
             title="Build Your Universe"
             description="In the Universe Selection section, add stock tickers manually (type and press Enter) or use AI:"
@@ -164,7 +164,7 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
 
           <GuideStep
             icon={<BarChart3 className="h-4 w-4" />}
-            iconBg="bg-teal-500/10 border-teal-500/20 text-teal-500"
+            iconBg="bg-primary/10 border-primary/30 text-primary"
             step="5"
             title="Analyze Results"
             description="When the simulation completes, the Metrics Panel shows key performance indicators: total return, CAGR, Sharpe ratio, max drawdown, volatility, win rate, and alpha vs benchmark. Drawdown and Rolling Sharpe charts appear below the equity curve."
@@ -172,7 +172,7 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
 
           <GuideStep
             icon={<Sparkles className="h-4 w-4" />}
-            iconBg="bg-indigo-500/10 border-indigo-500/20 text-indigo-500"
+            iconBg="bg-primary/10 border-primary/30 text-primary"
             step="6"
             title="Read the AI Report"
             description="After the backtest completes, an AI-generated performance report appears with an executive summary, return analysis, risk assessment, and optimization recommendations."
