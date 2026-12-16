@@ -13,10 +13,13 @@ def _utc_now():
 class User(Base):
     __tablename__ = "users"
 
-    id         = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    username   = Column(String(50), unique=True, nullable=False, index=True)
-    email      = Column(String(255), unique=True, nullable=False)
-    password   = Column(String(255), nullable=False)   # bcrypt hash
+    # id is the Supabase auth user id. Identity (email, name, avatar, provider)
+    # is owned by Supabase Auth; this row holds the app's own per-user settings.
+    id         = Column(UUID(as_uuid=True), primary_key=True)
+    email      = Column(String(255), unique=True, nullable=True)
+    name       = Column(String(255), nullable=True)
+    avatar_url = Column(String(512), nullable=True)
+    provider   = Column(String(32), nullable=True)   # google | github
     created_at = Column(DateTime(timezone=True), default=_utc_now)
     is_active  = Column(Boolean, default=True)
 

@@ -70,11 +70,28 @@ async def create_tables():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    # Self-healing migration: Automatically add the 'trades' column if it's missing in older DB tables
+    # Self-healing migrations: bring an older table up to the current shape without
+    # a migration tool. Each statement is best-effort, so a fresh database (where
+    # create_all already built the current schema) simply reports and moves on.
     from sqlalchemy import text
-    try:
-        async with engine.begin() as conn:
-            await conn.execute(text("ALTER TABLE backtest_runs ADD COLUMN IF NOT EXISTS trades JSON;"))
-    except Exception as e:
-        # Log gracefully if the DB doesn't support IF NOT EXISTS or other issues
-        print(f"Auto-migration warning: {e}")
+
+    statements = [
+        # Added when the trades log moved out of the metrics JSON blob
+        "ALTER TABLE backtest_runs ADD COLUMN IF NOT EXISTS trades JSON;",
+        # Supabase Auth owns identity now; these hold the display fields
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(255);",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(512);",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS provider VARCHAR(32);",
+        # Columns from the old password-based auth. Relax them so sign-in still works
+        # on a database created before this change.
+        "ALTER TABLE users ALTER COLUMN password DROP NOT NULL;",
+        "ALTER TABLE users ALTER COLUMN username DROP NOT NULL;",
+        "ALTER TABLE users ALTER COLUMN email DROP NOT NULL;",
+    ]
+
+    for statement in statements:
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text(statement))
+        except Exception as e:
+            print(f"Auto-migration skipped ({statement.split()[2]}): {e}")

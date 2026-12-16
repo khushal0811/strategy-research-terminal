@@ -1,58 +1,57 @@
 import { create } from 'zustand'
+import { supabase } from '@/lib/supabaseClient'
 
-interface AuthState {
-  accessToken:  string | null
-  refreshToken: string | null
-  user: {
-    id:               string
-    username:         string
-    email:            string
-    commission_model: string
-    commission_value: number
-    slippage_bps:     number
-  } | null
-
-  setTokens: (access: string, refresh: string) => void
-  setUser:   (user: AuthState['user']) => void
-  logout:    () => void
-  hydrate:   () => void
+export interface AuthUser {
+  id: string
+  email: string | null
+  name: string | null
+  avatar_url: string | null
+  commission_model: string
+  commission_value: number
+  slippage_bps: number
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  // Start as null — will be hydrated from localStorage on client mount.
-  // Cannot read localStorage here directly because Zustand initialises
-  // during SSR in Next.js App Router where window is undefined, and the
-  // initialiser does not re-run on the client after hydration.
-  accessToken:  null,
-  refreshToken: null,
-  user: null,
+interface AuthState {
+  accessToken: string | null
+  user: AuthUser | null
+  ready: boolean
 
-  setTokens: (access, refresh) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('access_token',  access)
-      localStorage.setItem('refresh_token', refresh)
-    }
-    set({ accessToken: access, refreshToken: refresh })
-  },
+  setUser: (user: AuthUser | null) => void
+  logout: () => void
+  hydrate: () => void
+}
+
+let subscribed = false
+
+export const useAuthStore = create<AuthState>((set) => ({
+  // Start as null. The Supabase session is read on client mount, because
+  // Zustand initialises during SSR in the App Router where window is undefined.
+  accessToken: null,
+  user: null,
+  ready: false,
 
   setUser: (user) => set({ user }),
 
   logout: () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
-    }
-    set({ accessToken: null, refreshToken: null, user: null })
+    // Clear the Supabase session as well as the local state.
+    void supabase.auth.signOut().catch(() => {})
+    set({ accessToken: null, user: null })
   },
 
-  // Called once on client mount to restore tokens from localStorage.
-  // This is the correct pattern for Zustand + Next.js App Router.
+  // Called once on client mount. Keeps the token fresh, since Supabase refreshes
+  // it in the background and every API call reads it from this store.
   hydrate: () => {
     if (typeof window === 'undefined') return
-    const access  = localStorage.getItem('access_token')
-    const refresh = localStorage.getItem('refresh_token')
-    if (access) {
-      set({ accessToken: access, refreshToken: refresh })
+
+    supabase.auth.getSession().then(({ data }) => {
+      set({ accessToken: data.session?.access_token ?? null, ready: true })
+    })
+
+    if (!subscribed) {
+      subscribed = true
+      supabase.auth.onAuthStateChange((_event, session) => {
+        set({ accessToken: session?.access_token ?? null, ready: true })
+      })
     }
   },
 }))

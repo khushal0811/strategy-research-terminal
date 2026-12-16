@@ -1,85 +1,125 @@
-import bcrypt
-import warnings
-from datetime import datetime, timedelta, timezone
-from typing import Optional
-from jose import JWTError, jwt
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from db.database import get_db
-from db.models import User
+"""Supabase Auth verification.
+
+The frontend signs users in with Supabase (Google or GitHub) and sends the Supabase
+access token as a Bearer token. This module verifies that token and maps it to a
+local user row, which holds the per-user transaction cost settings.
+
+Tokens are verified against the project's public keys (JWKS), so Supabase can rotate
+its signing keys without a redeploy. Set SUPABASE_URL. Projects still using the
+legacy symmetric key can set SUPABASE_JWT_SECRET instead and the token is verified
+with HS256.
+"""
+
 import os
 import uuid
+from typing import Any, Optional
 
-_DEFAULT_SECRET = "change-this-in-production-min-32-chars"
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", _DEFAULT_SECRET)
-if SECRET_KEY == _DEFAULT_SECRET or SECRET_KEY == "your-secret-key-minimum-32-characters-here":
-    warnings.warn(
-        "\n⚠️  JWT_SECRET_KEY is set to a placeholder value!\n"
-        "   Anyone can forge auth tokens. Generate a real secret:\n"
-        '   python -c "import secrets; print(secrets.token_urlsafe(64))"\n',
-        stacklevel=2,
-    )
-ALGORITHM  = "HS256"
+import httpx
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError, jwt
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+from db.database import get_db
+from db.models import User
 
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET")
 
-def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+bearer_scheme = HTTPBearer(auto_error=False)
 
-
-def verify_password(plain: str, hashed: str) -> bool:
-    return bcrypt.checkpw(plain.encode(), hashed.encode())
+_jwks_cache: Optional[dict] = None
 
 
-def create_token(user_id: str, expires_minutes: int) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
-    return jwt.encode({"sub": user_id, "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
-
-
-async def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: AsyncSession = Depends(get_db),
-) -> User:
-    credentials_exception = HTTPException(
+def _unauthorized(detail: str = "Invalid or expired token") -> HTTPException:
+    return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid or expired token",
+        detail=detail,
         headers={"WWW-Authenticate": "Bearer"},
     )
-    try:
-        payload  = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise credentials_exception
-    except JWTError:
-        raise credentials_exception
 
-    try:
-        user_uuid = uuid.UUID(user_id)
-    except ValueError:
-        raise credentials_exception
 
-    result = await db.execute(select(User).where(User.id == user_uuid))
-    user   = result.scalar_one_or_none()
-    if user is None or not user.is_active:
-        raise credentials_exception
+async def _get_jwks() -> Optional[dict]:
+    """Fetch the project's public keys, cached for the life of the process."""
+    global _jwks_cache
+    if _jwks_cache is not None:
+        return _jwks_cache
+    if not SUPABASE_URL:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            res = await client.get(f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json")
+            res.raise_for_status()
+            _jwks_cache = res.json()
+            return _jwks_cache
+    except Exception as exc:  # network problem, bad URL, and so on
+        print(f"[auth] could not fetch JWKS from {SUPABASE_URL}: {exc}")
+        return None
+
+
+async def decode_supabase_token(token: str) -> dict[str, Any]:
+    """Return the claims of a Supabase access token, or raise 401."""
+    jwks = await _get_jwks()
+    if jwks:
+        try:
+            return jwt.decode(token, jwks, algorithms=["ES256", "RS256", "EdDSA", "HS256"])
+        except JWTError:
+            pass  # fall through to the shared secret, if one is configured
+
+    if SUPABASE_JWT_SECRET:
+        try:
+            return jwt.decode(token, SUPABASE_JWT_SECRET, algorithms=["HS256"])
+        except JWTError:
+            pass
+
+    raise _unauthorized()
+
+
+def _profile_from_claims(claims: dict[str, Any]) -> dict[str, Any]:
+    """Pull the display fields out of a Supabase token."""
+    meta = claims.get("user_metadata") or {}
+    return {
+        "email": claims.get("email"),
+        "name": meta.get("full_name") or meta.get("name") or meta.get("user_name"),
+        "avatar_url": meta.get("avatar_url") or meta.get("picture"),
+        "provider": (claims.get("app_metadata") or {}).get("provider"),
+    }
+
+
+async def _get_or_create_user(claims: dict[str, Any], db: AsyncSession) -> User:
+    """First sign-in creates the local row; later sign-ins reuse it."""
+    try:
+        user_id = uuid.UUID(str(claims.get("sub")))
+    except (TypeError, ValueError):
+        raise _unauthorized("Token has no usable subject")
+
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+
+    if user is None:
+        user = User(id=user_id, is_active=True, **_profile_from_claims(claims))
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+    elif not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
+
     return user
 
 
+async def get_current_user(
+    creds: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    if creds is None or not creds.credentials:
+        raise _unauthorized("Not authenticated")
+    claims = await decode_supabase_token(creds.credentials)
+    return await _get_or_create_user(claims, db)
+
+
 async def get_current_user_from_token(token: str, db: AsyncSession) -> User:
-    """Resolve user from a raw JWT string (used for WebSocket auth)."""
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = payload.get("sub")
-        if not user_id:
-            raise ValueError("No sub in token")
-        user_uuid = uuid.UUID(user_id)
-        result = await db.execute(select(User).where(User.id == user_uuid))
-        user   = result.scalar_one_or_none()
-        if not user:
-            raise ValueError("User not found")
-        return user
-    except Exception as e:
-        raise HTTPException(401, f"Invalid token: {e}")
+    """Resolve a user from a raw token string. Used by the WebSocket endpoint,
+    which receives the token as a query parameter."""
+    claims = await decode_supabase_token(token)
+    return await _get_or_create_user(claims, db)

@@ -75,8 +75,10 @@ export default function TerminalDashboard() {
           const u = await fetchMe(accessToken)
           setUser(u)
         } catch {
-          // If token expired, clear tokens
-          useAuthStore.getState().logout()
+          // The API rejected the token. Drop the cached profile only; Supabase
+          // refreshes the session on its own, and a full sign-out here would be
+          // too aggressive for a transient failure.
+          useAuthStore.getState().setUser(null)
         }
       }
     }

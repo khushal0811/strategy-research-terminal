@@ -1,29 +1,21 @@
+import { supabase } from '@/lib/supabaseClient'
+
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
 
-export async function login(username: string, password: string) {
-  const res = await fetch(`${API}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  })
-  if (!res.ok) {
-    const err = await res.json()
-    throw new Error(err.detail || 'Login failed')
-  }
-  return res.json()  // { access_token, refresh_token }
-}
+export type OAuthProvider = 'google' | 'github'
 
-export async function register(username: string, email: string, password: string) {
-  const res = await fetch(`${API}/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, email, password }),
+/**
+ * Starts the Supabase OAuth flow. The browser leaves for the provider and comes
+ * back to /terminal with a session, which supabase-js picks up automatically.
+ */
+export async function signInWithOAuth(provider: OAuthProvider) {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: `${window.location.origin}/terminal`,
+    },
   })
-  if (!res.ok) {
-    const err = await res.json()
-    throw new Error(err.detail || 'Registration failed')
-  }
-  return res.json()
+  if (error) throw new Error(error.message)
 }
 
 export async function fetchMe(token: string) {

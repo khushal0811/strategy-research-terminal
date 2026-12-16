@@ -44,7 +44,7 @@ export default function UserMenu({ onOpenSettings }: UserMenuProps) {
         className="flex items-center space-x-1.5 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-foreground border border-border bg-card hover:bg-accent/40 rounded transition-all cursor-pointer select-none"
       >
         <User className="h-3.5 w-3.5 text-primary" />
-        <span>{user.username}</span>
+        <span>{user.name || user.email}</span>
         <ChevronDown className={`h-3 w-3 text-muted-foreground transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
