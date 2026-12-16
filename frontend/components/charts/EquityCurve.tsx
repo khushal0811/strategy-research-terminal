@@ -66,13 +66,6 @@ export default function EquityCurve() {
 
     const pctReturn = ((displayEquity - initialEquity) / initialEquity) * 100
 
-    let benchmarkVal = undefined
-    if (metrics && metrics.benchmark_return !== null && metrics.benchmark_return !== undefined) {
-      const totalPoints = equityCurve.length
-      const factor = totalPoints > 1 ? idx / (totalPoints - 1) : 0
-      benchmarkVal = initialEquity * (1 + metrics.benchmark_return * factor)
-    }
-
     return {
       date: new Date(point.timestamp).toLocaleDateString(undefined, {
         year: 'numeric',
@@ -82,7 +75,6 @@ export default function EquityCurve() {
       rawDate: point.timestamp,
       equity: Math.round(displayEquity * 100) / 100,
       return: Math.round(pctReturn * 100) / 100,
-      benchmark: benchmarkVal ? Math.round(benchmarkVal * 100) / 100 : undefined,
     }
   })
 
@@ -197,14 +189,6 @@ export default function EquityCurve() {
                               {data.return >= 0 ? '+' : ''}{data.return}%
                             </span>
                           </p>
-                          {data.benchmark !== undefined && (
-                            <p className="flex justify-between space-x-4 border-t pt-1 mt-1 border-border">
-                              <span className="text-muted-foreground">Benchmark:</span>
-                              <span className="font-bold text-foreground">
-                                ${data.benchmark.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                              </span>
-                            </p>
-                          )}
                         </div>
                       )
                     }
@@ -219,17 +203,6 @@ export default function EquityCurve() {
                   dot={false}
                   activeDot={{ r: 4, strokeWidth: 0 }}
                 />
-                {metrics && metrics.benchmark_return !== null && metrics.benchmark_return !== undefined && (
-                  <Line
-                    type="monotone"
-                    dataKey="benchmark"
-                    stroke="var(--muted-foreground)"
-                    strokeWidth={1.5}
-                    strokeDasharray="4 4"
-                    dot={false}
-                    activeDot={false}
-                  />
-                )}
               </LineChart>
             </ResponsiveContainer>
           </div>

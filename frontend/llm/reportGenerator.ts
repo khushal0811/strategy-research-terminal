@@ -38,16 +38,7 @@ export async function generateAiReport(
 - Alpha: ${metrics.alpha ? (metrics.alpha * 100).toFixed(2) + '%' : '—'}
 `
 
-  // Note: Since we want markdown text, we disable JSON mode response formatting in the provider for this call
-  // Or since the provider's complete method uses response_format: json_object by default,
-  // we can create a text-completion complete call or update providers.ts to make response_format optional!
-  // Let's check: in providers.ts, the complete() method does "response_format: { type: 'json_object' }".
-  // If json_object is set, the LLM will fail if the response is not valid JSON!
-  // Ah! This is a critical observation! If providers.ts always enforces json_object, then the report generator cannot return raw markdown text easily, OR we must request JSON from the LLM and extract a markdown string field, OR we must edit providers.ts to make response_format optional or customizable!
-  // Modifying providers.ts to make json mode customizable or optional is the cleanest and most standard way.
-  // Let's verify: we can pass a third parameter to complete() or check if it should only use JSON format when requested.
-  // Actually, we can add a `jsonMode?: boolean` flag to `LLMProvider.complete` which default to `true` (or we can pass it as false for report text completion!).
-  // Let's first edit providers.ts to add a `jsonMode` parameter.
+  // The report is plain markdown, so JSON mode is switched off for this call.
   return provider.complete(
     [
       {
