@@ -74,6 +74,8 @@ def _build_engine_config(req) -> BacktestConfig:
         position_size    = req.position_size,    # percentage mode: 10.0 = 10%, /100 inside run_backtest_from_config
         risk_per_trade   = req.risk_per_trade,   # fraction: 0.02 = 2%
         stop_fraction    = req.stop_fraction,
+        max_position_pct = req.max_position_pct,
+        liquidate_at_end = req.liquidate_at_end,
         benchmark_symbol = req.benchmark_symbol,
         include_dividends= req.include_dividends,
         commission_model = req.commission_model,
@@ -106,6 +108,24 @@ def _serialize_metrics(result) -> dict:
         "benchmark_return":           result.benchmark_return,
         "alpha":                      result.alpha,
         "total_commission_paid":      result.total_commission_paid,
+        # Added fields. getattr keeps this working against an older engine.
+        "excess_return":              getattr(result, "excess_return", result.alpha),
+        "beta":                       getattr(result, "beta", None),
+        "jensens_alpha":              getattr(result, "jensens_alpha", None),
+        "sortino_ratio":              getattr(result, "sortino_ratio", None),
+        "calmar_ratio":               getattr(result, "calmar_ratio", None),
+        "profit_factor":              getattr(result, "profit_factor", None),
+        "avg_win":                    getattr(result, "avg_win", None),
+        "avg_loss":                   getattr(result, "avg_loss", None),
+        "exposure":                   getattr(result, "exposure", None),
+        "turnover":                   getattr(result, "turnover", None),
+        "open_positions":             getattr(result, "open_positions", 0),
+        "unrealized_pnl":             getattr(result, "unrealized_pnl", 0.0),
+        "rejected_orders":            getattr(result, "rejected_orders", 0),
+        "partial_fills":              getattr(result, "partial_fills", 0),
+        "dropped_signals":            getattr(result, "dropped_signals", 0),
+        "unfilled_orders":            getattr(result, "unfilled_orders", 0),
+        "skipped_symbols":            getattr(result, "skipped_symbols", []),
     }
 
 

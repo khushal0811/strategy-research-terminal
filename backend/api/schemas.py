@@ -146,6 +146,17 @@ class BacktestRequestSchema(BaseModel):
         description="ATR fallback stop distance as a fraction of price.",
     )
 
+    max_position_pct: float = Field(
+        default=0.20,
+        gt=0,
+        le=1.0,
+        description="Most equity any single position may use, as a fraction (0.20 = 20%).",
+    )
+    liquidate_at_end: bool = Field(
+        default=False,
+        description="Sell all open positions on the final bar so every buy is a completed round trip.",
+    )
+
     # Transaction costs — applied per fill
     commission_model: str = Field(
         default="flat",

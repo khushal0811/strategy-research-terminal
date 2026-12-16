@@ -68,6 +68,13 @@ export default function MetricsPanel() {
     winRate: isComplete ? formatPercent(metrics.win_rate) : '—',
 
     totalTrades: isComplete ? metrics.total_trades.toString() : '—',
+    openPositions: isComplete
+      ? `${metrics.open_positions ?? 0}${metrics.open_positions ? ` (${formatCurrency(metrics.unrealized_pnl ?? 0)})` : ''}`
+      : '—',
+    sortino: isComplete ? formatRatio(metrics.sortino_ratio ?? null) : '—',
+    profitFactor: isComplete ? formatRatio(metrics.profit_factor ?? null) : '—',
+    beta: isComplete ? formatRatio(metrics.beta ?? null) : '—',
+    rejected: isComplete ? (metrics.rejected_orders ?? 0).toString() : '—',
     dividendIncome: isComplete ? formatCurrency(metrics.total_dividend_income) : '—',
     initialCapital: isComplete ? formatCurrency(metrics.initial_value) : '—',
     finalValue: isComplete ? formatCurrency(metrics.final_value) : '—',
@@ -75,8 +82,8 @@ export default function MetricsPanel() {
 
     benchmarkReturn: isComplete ? formatPercent(metrics.benchmark_return) : '—',
     benchmarkReturnClass: isComplete ? getReturnClass(metrics.benchmark_return) : 'text-muted-foreground',
-    alpha: isComplete ? formatPercent(metrics.alpha) : '—',
-    alphaClass: isComplete ? getReturnClass(metrics.alpha) : 'text-muted-foreground',
+    alpha: isComplete ? formatPercent(metrics.excess_return ?? metrics.alpha) : '—',
+    alphaClass: isComplete ? getReturnClass(metrics.excess_return ?? metrics.alpha) : 'text-muted-foreground',
   }
 
   return (
@@ -103,11 +110,17 @@ export default function MetricsPanel() {
         <MetricRow label="Max Drawdown" value={data.maxDrawdown} valueClass={data.maxDrawdownClass} />
         <MetricRow label="Volatility" value={data.volatility} />
         <MetricRow label="Win Rate" value={data.winRate} />
+        <MetricRow label="Sortino Ratio" value={data.sortino} />
+        <MetricRow label="Profit Factor" value={data.profitFactor} />
 
         <GroupDivider />
 
         {/* Execution Group */}
-        <MetricRow label="Total Trades" value={data.totalTrades} />
+        <MetricRow label="Round Trips" value={data.totalTrades} />
+        <MetricRow label="Open Positions" value={data.openPositions} />
+        {isComplete && (metrics.rejected_orders ?? 0) > 0 && (
+          <MetricRow label="Rejected Orders" value={data.rejected} valueClass="text-destructive" />
+        )}
         <MetricRow label="Dividend Income" value={data.dividendIncome} valueClass={isComplete && metrics.total_dividend_income > 0 ? 'text-emerald-500' : 'text-foreground'} />
         <MetricRow label="Commission Paid" value={data.totalCommissionPaid} />
         <MetricRow label="Initial Capital" value={data.initialCapital} />
@@ -117,7 +130,8 @@ export default function MetricsPanel() {
 
         {/* Benchmark Group */}
         <MetricRow label="Benchmark (SPY)" value={data.benchmarkReturn} valueClass={data.benchmarkReturnClass} />
-        <MetricRow label="Alpha vs SPY" value={data.alpha} valueClass={data.alphaClass} />
+        <MetricRow label="Excess vs SPY" value={data.alpha} valueClass={data.alphaClass} />
+        <MetricRow label="Beta vs SPY" value={data.beta} />
       </div>
     </div>
   )

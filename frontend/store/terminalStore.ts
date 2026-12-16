@@ -43,6 +43,20 @@ export interface BacktestMetrics {
   benchmark_return: number | null
   alpha: number | null
   total_commission_paid: number
+  // Added by the corrected engine. Optional so saved runs from older versions still load.
+  excess_return?: number | null
+  beta?: number | null
+  jensens_alpha?: number | null
+  sortino_ratio?: number | null
+  calmar_ratio?: number | null
+  profit_factor?: number | null
+  exposure?: number | null
+  open_positions?: number
+  unrealized_pnl?: number
+  rejected_orders?: number
+  dropped_signals?: number
+  unfilled_orders?: number
+  skipped_symbols?: string[]
 }
 
 interface TerminalState {
