@@ -18,6 +18,25 @@ export async function signInWithOAuth(provider: OAuthProvider) {
   if (error) throw new Error(error.message)
 }
 
+/**
+ * Email and password sign-in. The session is stored by Supabase and picked up by
+ * the auth store, so callers only need to handle errors.
+ */
+export async function signInWithPassword(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(error.message)
+}
+
+/**
+ * Creates an account with email and password. Returns whether the user still needs
+ * to confirm their email before they get a session.
+ */
+export async function signUpWithPassword(email: string, password: string) {
+  const { data, error } = await supabase.auth.signUp({ email, password })
+  if (error) throw new Error(error.message)
+  return { needsConfirmation: !data.session }
+}
+
 export async function fetchMe(token: string) {
   const res = await fetch(`${API}/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },

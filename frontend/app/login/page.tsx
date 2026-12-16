@@ -2,19 +2,17 @@
 
 import React, { useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
-import { signInWithOAuth, type OAuthProvider } from '@/hooks/useAuth'
+import {
+  signInWithOAuth,
+  signInWithPassword,
+  signUpWithPassword,
+  type OAuthProvider,
+} from '@/hooks/useAuth'
 import { supabaseConfigured } from '@/lib/supabaseClient'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
-import { TrendingUp, AlertCircle } from 'lucide-react'
-
-function GitHubMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden fill="currentColor">
-      <path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.79 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z" />
-    </svg>
-  )
-}
+import { TrendingUp, AlertCircle, CheckCircle2, Lock, Mail } from 'lucide-react'
 
 function GoogleMark() {
   return (
@@ -27,22 +25,37 @@ function GoogleMark() {
   )
 }
 
+function GitHubMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden fill="currentColor">
+      <path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.79 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z" />
+    </svg>
+  )
+}
+
+type Mode = 'signin' | 'signup'
+
 export default function LoginPage() {
   const { ready, accessToken } = useAuthStore()
-  const [pending, setPending] = useState<OAuthProvider | null>(null)
+  const [mode, setMode] = useState<Mode>('signin')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [pending, setPending] = useState<OAuthProvider | 'password' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  // Already signed in? Go straight to the terminal.
   React.useEffect(() => {
     useAuthStore.getState().hydrate()
   }, [])
 
+  // Once a session exists, go to the terminal.
   React.useEffect(() => {
     if (ready && accessToken) window.location.replace('/terminal')
   }, [ready, accessToken])
 
   const handleSignIn = async (provider: OAuthProvider) => {
     setError(null)
+    setNotice(null)
     setPending(provider)
     try {
       await signInWithOAuth(provider)
@@ -51,6 +64,31 @@ export default function LoginPage() {
       setPending(null)
     }
   }
+
+  const handlePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setNotice(null)
+    setPending('password')
+    try {
+      if (mode === 'signin') {
+        await signInWithPassword(email, password)
+        // The auth store picks up the session and the effect above redirects.
+      } else {
+        const { needsConfirmation } = await signUpWithPassword(email, password)
+        if (needsConfirmation) {
+          setNotice('Account created. Check your email to confirm, then sign in.')
+          setMode('signin')
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong')
+    } finally {
+      setPending(null)
+    }
+  }
+
+  const busy = pending !== null
 
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-background overflow-hidden selection:bg-primary selection:text-primary-foreground">
@@ -74,19 +112,15 @@ export default function LoginPage() {
 
         <Card className="border border-border/80 bg-card/60 backdrop-blur-md shadow-2xl">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-lg font-bold">Sign in</CardTitle>
+            <CardTitle className="text-lg font-bold">
+              {mode === 'signin' ? 'Sign in' : 'Create account'}
+            </CardTitle>
             <CardDescription className="text-xs text-muted-foreground">
-              Continue with a provider to save and reload your backtests
+              Save and reload your backtests
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {error && (
-              <div className="flex items-center space-x-2 rounded-md bg-destructive/10 border border-destructive/20 p-3 text-xs text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
 
+          <CardContent className="space-y-4">
             {!supabaseConfigured && (
               <div className="flex items-start space-x-2 rounded-md bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-500">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -97,26 +131,127 @@ export default function LoginPage() {
               </div>
             )}
 
-            <Button
-              variant="outline"
-              className="w-full justify-center gap-2 font-semibold"
-              disabled={pending !== null || !supabaseConfigured}
-              onClick={() => handleSignIn('google')}
-            >
-              <GoogleMark />
-              {pending === 'google' ? 'Redirecting...' : 'Continue with Google'}
-            </Button>
+            {error && (
+              <div className="flex items-center space-x-2 rounded-md bg-destructive/10 border border-destructive/20 p-3 text-xs text-destructive">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
-            <Button
-              variant="outline"
-              className="w-full justify-center gap-2 font-semibold"
-              disabled={pending !== null || !supabaseConfigured}
-              onClick={() => handleSignIn('github')}
-            >
-              <GitHubMark />
-              {pending === 'github' ? 'Redirecting...' : 'Continue with GitHub'}
-            </Button>
+            {notice && (
+              <div className="flex items-center space-x-2 rounded-md bg-emerald-500/10 border border-emerald-500/20 p-3 text-xs text-emerald-500">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{notice}</span>
+              </div>
+            )}
+
+            {/* Email and password */}
+            <form onSubmit={handlePassword} className="space-y-3">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                  Email
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground/60" />
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground/60" />
+                  <Input
+                    type="password"
+                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                    placeholder="At least 6 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full font-semibold" disabled={busy || !supabaseConfigured}>
+                {pending === 'password'
+                  ? mode === 'signin' ? 'Signing in...' : 'Creating account...'
+                  : mode === 'signin' ? 'Sign in' : 'Create account'}
+              </Button>
+            </form>
+
+            <div className="text-xs text-center text-muted-foreground">
+              {mode === 'signin' ? (
+                <>
+                  No account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setMode('signup'); setError(null); setNotice(null) }}
+                    className="text-primary hover:underline font-semibold"
+                  >
+                    Create one
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setMode('signin'); setError(null); setNotice(null) }}
+                    className="text-primary hover:underline font-semibold"
+                  >
+                    Sign in
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="relative py-1">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-border/70" />
+              </div>
+              <div className="relative flex justify-center">
+                <span className="bg-card px-2 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                  or
+                </span>
+              </div>
+            </div>
+
+            {/* Providers */}
+            <div className="space-y-2">
+              <Button
+                variant="outline"
+                className="w-full justify-center gap-2 font-semibold"
+                disabled={busy || !supabaseConfigured}
+                onClick={() => handleSignIn('google')}
+              >
+                <GoogleMark />
+                {pending === 'google' ? 'Redirecting...' : 'Continue with Google'}
+              </Button>
+
+              <Button
+                variant="outline"
+                className="w-full justify-center gap-2 font-semibold"
+                disabled={busy || !supabaseConfigured}
+                onClick={() => handleSignIn('github')}
+              >
+                <GitHubMark />
+                {pending === 'github' ? 'Redirecting...' : 'Continue with GitHub'}
+              </Button>
+            </div>
           </CardContent>
+
           <CardFooter>
             <p className="text-[11px] text-center text-muted-foreground w-full">
               You can keep using the terminal without signing in. Signing in saves your runs.
