@@ -5,7 +5,8 @@ pydantic
 websockets
 python-multipart
 python-dotenv
-sqlalchemy
+sqlalchemy[asyncio]
+greenlet
 asyncpg
 bcrypt
 python-jose[cryptography]
