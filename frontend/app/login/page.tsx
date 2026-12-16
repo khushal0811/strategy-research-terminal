@@ -6,6 +6,7 @@ import {
   signInWithOAuth,
   signInWithPassword,
   signUpWithPassword,
+  requestPasswordReset,
   type OAuthProvider,
 } from '@/hooks/useAuth'
 import { supabaseConfigured } from '@/lib/supabaseClient'
@@ -33,7 +34,7 @@ function GitHubMark() {
   )
 }
 
-type Mode = 'signin' | 'signup'
+type Mode = 'signin' | 'signup' | 'reset'
 
 export default function LoginPage() {
   const { ready, accessToken } = useAuthStore()
@@ -71,7 +72,11 @@ export default function LoginPage() {
     setNotice(null)
     setPending('password')
     try {
-      if (mode === 'signin') {
+      if (mode === 'reset') {
+        await requestPasswordReset(email)
+        setNotice('If that email has an account, a reset link is on its way.')
+        setMode('signin')
+      } else if (mode === 'signin') {
         await signInWithPassword(email, password)
         // The auth store picks up the session and the effect above redirects.
       } else {
@@ -113,10 +118,12 @@ export default function LoginPage() {
         <Card className="border border-border/80 bg-card/60 backdrop-blur-md shadow-2xl">
           <CardHeader className="space-y-1">
             <CardTitle className="text-lg font-bold">
-              {mode === 'signin' ? 'Sign in' : 'Create account'}
+              {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Reset password'}
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground">
-              Save and reload your backtests
+              {mode === 'reset'
+                ? 'We will email you a link to set a new password'
+                : 'Save and reload your backtests'}
             </CardDescription>
           </CardHeader>
 
@@ -165,34 +172,58 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground/60" />
-                  <Input
-                    type="password"
-                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    minLength={6}
-                    className="pl-9"
-                  />
+              {mode !== 'reset' && (
+                <div className="space-y-1.5">
+                  <div className="flex items-baseline justify-between">
+                    <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                      Password
+                    </label>
+                    {mode === 'signin' && (
+                      <button
+                        type="button"
+                        onClick={() => { setMode('reset'); setError(null); setNotice(null) }}
+                        className="text-[11px] text-muted-foreground hover:text-primary hover:underline"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground/60" />
+                    <Input
+                      type="password"
+                      autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                      placeholder="At least 6 characters"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      minLength={6}
+                      className="pl-9"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <Button type="submit" className="w-full font-semibold" disabled={busy || !supabaseConfigured}>
                 {pending === 'password'
-                  ? mode === 'signin' ? 'Signing in...' : 'Creating account...'
-                  : mode === 'signin' ? 'Sign in' : 'Create account'}
+                  ? mode === 'signin' ? 'Signing in...' : mode === 'signup' ? 'Creating account...' : 'Sending...'
+                  : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
               </Button>
             </form>
 
             <div className="text-xs text-center text-muted-foreground">
-              {mode === 'signin' ? (
+              {mode === 'reset' ? (
+                <>
+                  Remembered it?{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setMode('signin'); setError(null); setNotice(null) }}
+                    className="text-primary hover:underline font-semibold"
+                  >
+                    Back to sign in
+                  </button>
+                </>
+              ) : mode === 'signin' ? (
                 <>
                   No account?{' '}
                   <button
@@ -217,6 +248,7 @@ export default function LoginPage() {
               )}
             </div>
 
+            {mode !== 'reset' && (
             <div className="relative py-1">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-border/70" />
@@ -227,8 +259,10 @@ export default function LoginPage() {
                 </span>
               </div>
             </div>
+            )}
 
             {/* Providers */}
+            {mode !== 'reset' && (
             <div className="space-y-2">
               <Button
                 variant="outline"
@@ -250,6 +284,7 @@ export default function LoginPage() {
                 {pending === 'github' ? 'Redirecting...' : 'Continue with GitHub'}
               </Button>
             </div>
+            )}
           </CardContent>
 
           <CardFooter>

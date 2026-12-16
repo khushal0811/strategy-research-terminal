@@ -45,6 +45,23 @@ export async function signUpWithPassword(email: string, password: string) {
   return { needsConfirmation: !data.session }
 }
 
+/**
+ * Sends a password reset email. The link in that email returns to /reset-password,
+ * which must be listed under Authentication -> URL Configuration -> Redirect URLs.
+ */
+export async function requestPasswordReset(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  })
+  if (error) throw new Error(error.message)
+}
+
+/** Sets a new password for the user in the current (recovery) session. */
+export async function updatePassword(newPassword: string) {
+  const { error } = await supabase.auth.updateUser({ password: newPassword })
+  if (error) throw new Error(error.message)
+}
+
 export async function fetchMe(token: string) {
   const res = await fetch(`${API}/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
