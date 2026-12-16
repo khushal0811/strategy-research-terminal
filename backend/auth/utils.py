@@ -27,6 +27,10 @@ from db.models import User
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
 SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET")
 
+# Supabase access tokens carry aud="authenticated". python-jose rejects a token that
+# has an aud claim unless we say which audience we expect, so this must be passed.
+SUPABASE_AUDIENCE = os.environ.get("SUPABASE_JWT_AUDIENCE", "authenticated")
+
 bearer_scheme = HTTPBearer(auto_error=False)
 
 _jwks_cache: Optional[dict] = None
@@ -80,7 +84,12 @@ async def decode_supabase_token(token: str) -> dict[str, Any]:
     jwks = await _get_jwks()
     if jwks:
         try:
-            return jwt.decode(token, jwks, algorithms=["ES256", "RS256", "EdDSA", "HS256"])
+            return jwt.decode(
+                token,
+                jwks,
+                algorithms=["ES256", "RS256", "EdDSA", "HS256"],
+                audience=SUPABASE_AUDIENCE,
+            )
         except JWTError as exc:
             reason = exc  # fall through to the shared secret, if one is configured
     else:
@@ -88,7 +97,12 @@ async def decode_supabase_token(token: str) -> dict[str, Any]:
 
     if SUPABASE_JWT_SECRET:
         try:
-            return jwt.decode(token, SUPABASE_JWT_SECRET, algorithms=["HS256"])
+            return jwt.decode(
+                token,
+                SUPABASE_JWT_SECRET,
+                algorithms=["HS256"],
+                audience=SUPABASE_AUDIENCE,
+            )
         except JWTError as exc:
             reason = exc
 
