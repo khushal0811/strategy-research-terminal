@@ -87,6 +87,16 @@ Frontend variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL`, `NEXT_PUBLIC_SU
 
 To change the database schema, edit `db/models.py`, run `alembic revision --autogenerate -m "message"` from `backend/`, review the new file in `alembic/versions/`, and commit it.
 
+## Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests run offline against synthetic prices. They cover token verification, request validation, and the full path a user takes: POST a backtest, open the WebSocket, and read the stream. One test checks that every streamed fill is priced at that bar's open and not at the close of the bar that signalled it. They need the engine and pipeline repos checked out next to this one (the submodules do that).
+
 ## Known limitations
 
 - Market data comes from `yfinance` (unofficial) and is cached on local disk, which is wiped on each Render deploy.
