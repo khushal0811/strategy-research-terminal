@@ -15,9 +15,12 @@ interface AuthState {
   accessToken: string | null
   user: AuthUser | null
   ready: boolean
+  /** True while a sign-out is in flight. Guards against a late auth event
+   *  re-setting the token and bouncing the user straight back in. */
+  signingOut: boolean
 
   setUser: (user: AuthUser | null) => void
-  logout: () => void
+  logout: () => Promise<void>
   hydrate: () => void
 }
 
@@ -29,13 +32,23 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   user: null,
   ready: false,
+  signingOut: false,
 
   setUser: (user) => set({ user }),
 
-  logout: () => {
-    // Clear the Supabase session as well as the local state.
-    void supabase.auth.signOut().catch(() => {})
-    set({ accessToken: null, user: null })
+  // Must be awaited by the caller: navigating before the session is actually gone
+  // lets the login page see a live session and sign the user straight back in.
+  logout: async () => {
+    set({ signingOut: true })
+    try {
+      await supabase.auth.signOut()
+    } catch {
+      // Network failure, or the session was already gone. Drop the local session so
+      // the user is never stuck half signed out.
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    } finally {
+      set({ accessToken: null, user: null, signingOut: false })
+    }
   },
 
   // Called once on client mount. Keeps the token fresh, since Supabase refreshes
@@ -50,6 +63,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (!subscribed) {
       subscribed = true
       supabase.auth.onAuthStateChange((_event, session) => {
+        // Ignore events fired while signing out, so a late refresh cannot
+        // restore the token we just cleared.
+        if (useAuthStore.getState().signingOut) return
         set({ accessToken: session?.access_token ?? null, ready: true })
       })
     }

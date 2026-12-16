@@ -37,7 +37,7 @@ function GitHubMark() {
 type Mode = 'signin' | 'signup' | 'reset'
 
 export default function LoginPage() {
-  const { ready, accessToken } = useAuthStore()
+  const { ready, accessToken, signingOut } = useAuthStore()
   const [mode, setMode] = useState<Mode>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -51,8 +51,8 @@ export default function LoginPage() {
 
   // Once a session exists, go to the terminal.
   React.useEffect(() => {
-    if (ready && accessToken) window.location.replace('/terminal')
-  }, [ready, accessToken])
+    if (ready && accessToken && !signingOut) window.location.replace('/terminal')
+  }, [ready, accessToken, signingOut])
 
   const handleSignIn = async (provider: OAuthProvider) => {
     setError(null)

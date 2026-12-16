@@ -64,10 +64,12 @@ export default function UserMenu({ onOpenSettings }: UserMenuProps) {
           <div className="h-px bg-border/60 my-1" />
           
           <button
-            onClick={() => {
+            onClick={async () => {
               setIsOpen(false)
-              logout()
-              router.push('/login')
+              await logout()
+              // Hard navigation: guarantees the app state is rebuilt from storage
+              // after the session is gone, so the user is not bounced back in.
+              window.location.replace('/login')
             }}
             className="flex items-center w-full px-3 py-2 text-xs text-destructive hover:bg-destructive/10 transition-all font-sans text-left cursor-pointer"
           >
