@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server'
 
+// Groq retires models from time to time (llama-3.3-70b-versatile shut down on
+// 2026-08-16). Override with GROQ_MODEL if this one is ever retired too. List the
+// models your key can use with:
+//   curl https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY"
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b'
+
 export async function POST(request: Request) {
   try {
     const { messages, systemPrompt, jsonMode, userApiKey } = await request.json()
@@ -22,7 +28,7 @@ export async function POST(request: Request) {
     formattedMessages.push(...messages)
 
     const requestBody: any = {
-      model: 'llama-3.3-70b-versatile',
+      model: GROQ_MODEL,
       messages: formattedMessages,
       temperature: 0,
     }

@@ -87,8 +87,8 @@ export default function HowItWorks() {
           icon={<Sparkles className="h-4.5 w-4.5 text-indigo-500" />}
           iconBg="bg-indigo-500/10 border-indigo-500/20"
           title="LLM as Interpreter, Not Executor"
-          content="Natural language strategy descriptions are resolved by Groq (llama-3.3-70b-versatile) into structured JSON configs matching the engine's STRATEGY_REGISTRY. The LLM never touches execution — it only interprets. json_object response format enforces valid JSON output. The same pattern applies to universe resolution: 'large cap US tech' becomes a validated symbol list."
-          tags={['Groq', 'llama-3.3-70b', 'JSON Mode', 'Strategy Registry']}
+          content="Natural language strategy descriptions are resolved by Groq (openai/gpt-oss-120b) into structured JSON configs matching the engine's STRATEGY_REGISTRY. The LLM never touches execution — it only interprets. json_object response format enforces valid JSON output. The same pattern applies to universe resolution: 'large cap US tech' becomes a validated symbol list."
+          tags={['Groq', 'gpt-oss-120b', 'JSON Mode', 'Strategy Registry']}
         />
       </div>
     </div>
