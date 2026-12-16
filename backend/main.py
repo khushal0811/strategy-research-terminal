@@ -68,7 +68,7 @@ app.include_router(llm_router, prefix="/api")   # /api/llm/chat, /api/llm/status
 @app.get("/health", tags=["health"])
 def health():
     """Health check — confirms the server is running and paths are valid."""
-    return {"status": "ok"}
+    return {"status": "ok", "custom_strategies": config.ALLOW_CUSTOM_STRATEGIES}
 
 
 @app.websocket("/ws/backtest/{run_id}")

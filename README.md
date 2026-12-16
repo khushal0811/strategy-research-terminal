@@ -81,7 +81,7 @@ cp .env.example .env.local   # fill in the values
 npm install && npm run dev
 ```
 
-Backend variables: `DATABASE_URL`, `SUPABASE_URL`, `GROQ_API_KEY`, `CORS_ORIGINS`, `DATA_DIR`, `ENGINE_PATH`, `PIPELINE_PATH`. Optional: `GROQ_MODEL`, `LLM_RATE_LIMIT`, `BACKTEST_MAX_CONCURRENT`.
+Backend variables: `DATABASE_URL`, `SUPABASE_URL`, `GROQ_API_KEY`, `CORS_ORIGINS`, `DATA_DIR`, `ENGINE_PATH`, `PIPELINE_PATH`. Optional: `GROQ_MODEL`, `LLM_RATE_LIMIT`, `BACKTEST_MAX_CONCURRENT`, `ALLOW_CUSTOM_STRATEGIES` (default off).
 
 Frontend variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
@@ -92,7 +92,7 @@ To change the database schema, edit `db/models.py`, run `alembic revision --auto
 - Market data comes from `yfinance` (unofficial) and is cached on local disk, which is wiped on each Render deploy.
 - The engine is CPU-bound Python in a thread pool, so concurrent runs slow each other down. That is why the server caps them.
 - A run is tied to one WebSocket. Closing the tab stops it, and only finished runs are saved.
-- Custom strategy code is run with `exec` and no sandbox. Do not expose that on a public server.
+- Custom Python strategies run with `exec` and no sandbox, so they are off unless `ALLOW_CUSTOM_STRATEGIES=true` is set on the backend (local use only). When off, the API refuses them and the Python Code tab is disabled.
 - Rate limiting is in memory, so it resets on restart and would not work across several servers.
 
 ## License

@@ -149,7 +149,9 @@ def validate_backtest_request(req: BacktestRequestSchema) -> List[str]:
     strategy_type = req.strategy.type
 
     if strategy_type == "custom":
-        if not req.strategy.python_code or not req.strategy.python_code.strip():
+        if not config.ALLOW_CUSTOM_STRATEGIES:
+            errors.append(config.CUSTOM_STRATEGIES_DISABLED_MESSAGE)
+        elif not req.strategy.python_code or not req.strategy.python_code.strip():
             errors.append(
                 "strategy.type is 'custom' but no python_code was provided. "
                 "Provide a Python strategy implementation or select a preset type."

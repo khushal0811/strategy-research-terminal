@@ -6,6 +6,8 @@ import { PRESET_STRATEGIES, PresetStrategyKey } from '@/constants/presetStrategi
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import StrategyEditor from '@/components/editor/StrategyEditor'
 
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+
 export default function StrategyBox() {
   const {
     strategyInput,
@@ -18,6 +20,16 @@ export default function StrategyBox() {
   // Local state to keep track of inputs for each tab independently
   const [nlInput, setNlInput] = useState<string>('')
   const [pythonInput, setPythonInput] = useState<string>('')
+
+  // Custom Python strategies run without a sandbox, so the server turns them off unless
+  // it was started with ALLOW_CUSTOM_STRATEGIES. Ask it, and disable the tab if off.
+  const [customEnabled, setCustomEnabled] = useState(false)
+  useEffect(() => {
+    fetch(`${API}/health`)
+      .then((r) => r.json())
+      .then((d) => setCustomEnabled(!!d?.custom_strategies))
+      .catch(() => setCustomEnabled(false))
+  }, [])
 
   // Sync initial values once
   useEffect(() => {
@@ -79,7 +91,14 @@ export default function StrategyBox() {
         <Tabs value={strategyMode} onValueChange={handleTabChange} className="w-full">
           <TabsList className="grid w-full grid-cols-2 h-7 p-0.5 bg-muted/60">
             <TabsTrigger value="nl" className="text-[10px] font-bold h-6 uppercase tracking-wider">Natural Language</TabsTrigger>
-            <TabsTrigger value="python" className="text-[10px] font-bold h-6 uppercase tracking-wider">Python Code</TabsTrigger>
+            <TabsTrigger
+              value="python"
+              disabled={!customEnabled}
+              title={customEnabled ? undefined : 'Disabled on this server: custom code runs without a sandbox.'}
+              className="text-[10px] font-bold h-6 uppercase tracking-wider"
+            >
+              Python Code
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="nl" className="space-y-3 pt-2">

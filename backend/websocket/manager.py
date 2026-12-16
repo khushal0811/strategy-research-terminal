@@ -61,6 +61,10 @@ def _build_engine_config(req) -> BacktestConfig:
     This is the bridge between the API layer and the engine contract.
     All field names and units must match engine/config.py exactly.
     """
+    # Second line of defence: the request validator already refuses this, but the
+    # engine is the thing that would exec() the code, so check again right before it.
+    if req.strategy.type == "custom" and not config.ALLOW_CUSTOM_STRATEGIES:
+        raise ValueError(config.CUSTOM_STRATEGIES_DISABLED_MESSAGE)
     return BacktestConfig(
         symbols          = req.symbols,
         strategy         = StrategyConfig(

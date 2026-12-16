@@ -131,7 +131,7 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
             title="Describe Your Strategy"
             description="Use the Strategy Config panel on the left. Choose 'Natural Language' and type something like:"
             example={`"Momentum strategy — buy when rate of change exceeds threshold"`}
-            tip="Or switch to 'Python Code' mode to write custom strategy logic. You can also select a preset from the dropdown."
+            tip="Or select a preset from the dropdown."
           />
 
           <GuideStep
