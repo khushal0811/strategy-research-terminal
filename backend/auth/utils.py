@@ -58,21 +58,41 @@ async def _get_jwks() -> Optional[dict]:
         return None
 
 
+def _log_rejection(token: str, exc: Optional[Exception]) -> None:
+    """Say why a token was rejected. The token itself is never logged."""
+    try:
+        header = jwt.get_unverified_header(token)
+        claims = jwt.get_unverified_claims(token)
+        detail = {k: claims.get(k) for k in ("iss", "aud", "role", "sub")}
+        print(
+            "[auth] token rejected: "
+            f"{exc}; alg={header.get('alg')} kid={header.get('kid')} claims={detail}"
+        )
+    except Exception:
+        # Not a JWT at all, so something other than a Supabase access token arrived.
+        print(f"[auth] token rejected: {exc}; not a parseable JWT (length {len(token)})")
+
+
 async def decode_supabase_token(token: str) -> dict[str, Any]:
     """Return the claims of a Supabase access token, or raise 401."""
+    reason: Optional[Exception] = None
+
     jwks = await _get_jwks()
     if jwks:
         try:
             return jwt.decode(token, jwks, algorithms=["ES256", "RS256", "EdDSA", "HS256"])
-        except JWTError:
-            pass  # fall through to the shared secret, if one is configured
+        except JWTError as exc:
+            reason = exc  # fall through to the shared secret, if one is configured
+    else:
+        print("[auth] no JWKS available, check SUPABASE_URL")
 
     if SUPABASE_JWT_SECRET:
         try:
             return jwt.decode(token, SUPABASE_JWT_SECRET, algorithms=["HS256"])
-        except JWTError:
-            pass
+        except JWTError as exc:
+            reason = exc
 
+    _log_rejection(token, reason)
     raise _unauthorized()
 
 
@@ -113,6 +133,7 @@ async def get_current_user(
     db: AsyncSession = Depends(get_db),
 ) -> User:
     if creds is None or not creds.credentials:
+        print("[auth] request arrived without a bearer token")
         raise _unauthorized("Not authenticated")
     claims = await decode_supabase_token(creds.credentials)
     return await _get_or_create_user(claims, db)
