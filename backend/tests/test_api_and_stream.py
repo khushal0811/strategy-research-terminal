@@ -47,7 +47,8 @@ def test_invalid_request_is_422_and_nothing_is_registered(client, payload):
 
 
 def test_business_rule_errors_come_back_in_a_list(client, payload):
-    r = client.post("/api/backtest/run", json={**payload, "strategy": {"type": "custom", "python_code": "x"}})
+    r = client.post("/api/backtest/run", json={**payload, "interval": "1m",
+                                                "start_date": "2023-01-01", "end_date": "2023-12-29"})
     assert r.status_code == 422
     assert r.json()["detail"]["valid"] is False and r.json()["detail"]["errors"]
 

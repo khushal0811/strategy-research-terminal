@@ -37,12 +37,6 @@ def test_intraday_range_beyond_the_data_limit_is_reported(payload):
     assert any("1m" in e and "7 days" in e for e in errors)
 
 
-def test_custom_python_strategies_are_refused_by_default(payload):
-    errors = validate_backtest_request(
-        req(payload, strategy={"type": "custom", "python_code": "class S: pass"}))
-    assert any("disabled" in e.lower() for e in errors)
-
-
 def test_every_preset_the_engine_knows_is_accepted_by_the_api(payload):
     from engine.strategy import STRATEGY_REGISTRY
     for name in STRATEGY_REGISTRY:

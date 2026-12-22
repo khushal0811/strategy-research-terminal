@@ -36,17 +36,6 @@ def _require_env(key: str) -> str:
     return value
 
 
-# Custom (user-written Python) strategies are run with exec() and are NOT sandboxed:
-# anyone allowed to submit one can run arbitrary code on the server. They are therefore
-# off unless this is set explicitly, which should only be done on a machine you control.
-ALLOW_CUSTOM_STRATEGIES = os.environ.get("ALLOW_CUSTOM_STRATEGIES", "").strip().lower() in {"1", "true", "yes"}
-
-CUSTOM_STRATEGIES_DISABLED_MESSAGE = (
-    "Custom Python strategies are disabled on this server because they run without a "
-    "sandbox. Use a preset or describe the strategy in plain English. "
-    "(To enable them on your own machine, set ALLOW_CUSTOM_STRATEGIES=true.)"
-)
-
 DATA_DIR      = os.environ.get("DATA_DIR", "/app/data")
 ENGINE_PATH   = os.environ.get("ENGINE_PATH", "/app/engine")
 PIPELINE_PATH = os.environ.get("PIPELINE_PATH", "/app/pipeline")

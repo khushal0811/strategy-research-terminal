@@ -26,7 +26,6 @@ os.environ["ENGINE_PATH"] = str(ENGINE)
 os.environ["PIPELINE_PATH"] = str(PIPELINE)
 os.environ["SUPABASE_JWT_SECRET"] = JWT_SECRET
 os.environ["SUPABASE_URL"] = ""                  # no JWKS fetch: HS256 secret only
-os.environ.pop("ALLOW_CUSTOM_STRATEGIES", None)
 for p in (str(ENGINE), str(PIPELINE)):
     if p not in sys.path:
         sys.path.insert(0, p)

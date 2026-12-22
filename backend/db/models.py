@@ -71,3 +71,38 @@ class BacktestRun(Base):
 
     # AI report markdown
     ai_report      = Column(Text, nullable=True)
+
+
+class OptimizationRun(Base):
+    """A finished walk-forward optimization: its settings, summary and per-fold results."""
+    __tablename__ = "optimization_runs"
+
+    id             = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id        = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at     = Column(DateTime(timezone=True), default=_utc_now)
+
+    # Settings snapshot
+    symbols        = Column(ARRAY(String), nullable=False)
+    strategy_type  = Column(String(100), nullable=False)
+    grid           = Column(JSON, nullable=False, default={})
+    strategy_params= Column(JSON, nullable=True)           # parameters held fixed for every combination
+    start_date     = Column(Date, nullable=False)
+    end_date       = Column(Date, nullable=False)
+    interval       = Column(String(10), nullable=False, default="1d")
+    initial_capital= Column(Float, nullable=False)
+    position_sizing= Column(String(20), nullable=False)
+    position_size  = Column(Float, nullable=True)
+    risk_per_trade = Column(Float, nullable=True)
+    benchmark_symbol = Column(String(20), nullable=True)
+    train_days     = Column(Integer, nullable=False)
+    test_days      = Column(Integer, nullable=False)
+    objective      = Column(String(50), nullable=False)
+    anchored       = Column(Boolean, nullable=False, default=False)
+    embargo_days   = Column(Integer, nullable=False, default=0)
+    max_combos     = Column(Integer, nullable=False, default=200)
+
+    # Results
+    status         = Column(String(20), default="complete")
+    summary        = Column(JSON, nullable=True)           # means, degradation, stitched return, top combinations
+    folds          = Column(JSON, nullable=True)           # one object per fold
+    warnings       = Column(JSON, nullable=True)           # {"warnings": [...], "unused_tail_days": int}

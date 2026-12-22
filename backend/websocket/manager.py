@@ -34,6 +34,10 @@ emit_callback message types (from engine.py, forwarded unchanged):
 Messages added by this layer:
     { "type": "complete", "metrics": { ...MetricsResult fields... } }
     { "type": "error", "message": str }
+
+The walk-forward optimizer (run_and_stream_optimize, at the bottom) uses the same thread-to-queue
+bridge with its own messages: progress, fold, complete, error. Unlike a backtest it is cancelled
+when the client disconnects or sends {"action": "stop"}, because it can run for minutes.
 """
 
 import asyncio
@@ -47,6 +51,7 @@ from fastapi import WebSocket
 import config  # noqa: F401 — triggers sys.path setup before engine imports
 
 from engine.config import BacktestConfig, StrategyConfig
+from engine.walkforward import WalkForwardCancelled, WalkForwardResult, walk_forward
 from run_backtest import run_backtest_from_config
 
 
@@ -61,16 +66,11 @@ def _build_engine_config(req) -> BacktestConfig:
     This is the bridge between the API layer and the engine contract.
     All field names and units must match engine/config.py exactly.
     """
-    # Second line of defence: the request validator already refuses this, but the
-    # engine is the thing that would exec() the code, so check again right before it.
-    if req.strategy.type == "custom" and not config.ALLOW_CUSTOM_STRATEGIES:
-        raise ValueError(config.CUSTOM_STRATEGIES_DISABLED_MESSAGE)
     return BacktestConfig(
         symbols          = req.symbols,
         strategy         = StrategyConfig(
             type         = req.strategy.type,
             parameters   = req.strategy.parameters,
-            python_code  = req.strategy.python_code,
         ),
         start_date       = req.start_date,
         end_date         = req.end_date,
@@ -385,6 +385,223 @@ async def _run_and_stream(
         # Always set flags and cancel client WS reader on exit
         disconnected.set()
         paused_event.clear()
+        try:
+            reader_task.cancel()
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------------------
+# Walk-forward optimizer
+# ---------------------------------------------------------------------------
+# An optimization is hundreds of backtests back to back, so it gets its own executor and its
+# own admission counter: optimizer jobs can never use up the slots that normal backtests need.
+MAX_CONCURRENT_OPTIMIZE = max(1, int(os.environ.get("OPTIMIZE_MAX_CONCURRENT", "1")))
+_OPTIMIZE_EXECUTOR = ThreadPoolExecutor(max_workers=MAX_CONCURRENT_OPTIMIZE, thread_name_prefix="optimize")
+_active_optimize = 0
+
+
+def _iso(d) -> str:
+    return d.isoformat() if hasattr(d, "isoformat") else str(d)
+
+
+def _serialize_fold(f) -> dict:
+    return {
+        "fold":               f.fold,
+        "train_start":        _iso(f.train_start),
+        "train_end":          _iso(f.train_end),
+        "test_start":         _iso(f.test_start),
+        "test_end":           _iso(f.test_end),
+        "best_parameters":    f.best_parameters,
+        "train_objective":    f.train_objective,
+        "test_objective":     f.test_objective,
+        "train_return":       f.train_return,
+        "test_return":        f.test_return,
+        "test_trades":        f.test_trades,
+        "combinations_tried": f.combinations_tried,
+        "combinations_ran":   f.combinations_ran,
+    }
+
+
+def _serialize_walk_forward(result: WalkForwardResult, top_n: int) -> dict:
+    """The `complete` payload (minus db_run_id). Everything in it is JSON-safe."""
+    return {
+        "summary": {
+            "objective":              result.objective,
+            "anchored":               result.anchored,
+            "n_folds":                len(result.folds),
+            "combos_per_fold":        result.combos_per_fold,
+            "mean_train_objective":   result.mean_train_objective,
+            "mean_test_objective":    result.mean_test_objective,
+            "objective_degradation":  result.objective_degradation,
+            "stitched_test_return":   result.stitched_test_return,
+            "profitable_test_folds":  result.profitable_test_folds,
+            # Every combination has an in-sample number, so the ranking uses it; mean_test is
+            # filled in for the combinations that were chosen on some fold and then tested.
+            "top_combinations":       result.top_combinations(top_n, key="mean_train"),
+        },
+        "folds":            [_serialize_fold(f) for f in result.folds],
+        "warnings":         list(result.warnings),
+        "unused_tail_days": result.unused_tail_days,
+    }
+
+
+def _build_optimize_base_config(req) -> BacktestConfig:
+    """BacktestConfig for the whole date range; the grid values override its parameters."""
+    return _build_engine_config(req)
+
+
+def _run_optimize_in_thread(req, emit_fn, shutdown_event: threading.Event) -> dict:
+    """
+    Blocking walk-forward run — executes in the optimizer executor.
+
+    Returns { "ok": True, "result": {...} } or { "ok": False, "error": "..." }.
+    """
+    try:
+        base = _build_optimize_base_config(req)
+        result = walk_forward(
+            base,
+            req.strategy.grid,
+            data_dir       = config.DATA_DIR,
+            train_days     = req.train_days,
+            test_days      = req.test_days,
+            objective      = req.objective,
+            anchored       = req.anchored,
+            embargo_days   = req.embargo_days,
+            # quiet swaps sys.stdout for the whole process, which is not safe next to the
+            # event loop and other threads. from_config runners print nothing anyway.
+            quiet          = False,
+            max_combos     = req.max_combos,
+            on_progress    = lambda p: emit_fn({"type": "progress", **p}),
+            on_fold        = lambda f: emit_fn({"type": "fold", **_serialize_fold(f)}),
+            shutdown_event = shutdown_event,
+        )
+        return {"ok": True, "result": _serialize_walk_forward(result, req.top_n)}
+    except WalkForwardCancelled:
+        return {"ok": False, "error": "Optimization cancelled."}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+async def run_and_stream_optimize(
+    websocket: WebSocket,
+    req,
+    user_id: Optional[str] = None,
+) -> None:
+    """Admission control around the optimizer run: refuse politely when it is busy."""
+    global _active_optimize
+    if _active_optimize >= MAX_CONCURRENT_OPTIMIZE:
+        await websocket.send_json({
+            "type": "error",
+            "message": (
+                f"The server is running {MAX_CONCURRENT_OPTIMIZE} optimization(s) already. "
+                "Please try again in a minute."
+            ),
+        })
+        return
+    _active_optimize += 1
+    try:
+        await _run_and_stream_optimize(websocket, req, user_id)
+    finally:
+        _active_optimize -= 1
+
+
+async def _save_optimization(req, user_id: str, payload: dict) -> Optional[str]:
+    """Persist a finished optimization for a signed-in user. Returns the row id or None."""
+    try:
+        from db.database import AsyncSessionLocal
+        from db.models import OptimizationRun
+        async with AsyncSessionLocal() as db:
+            run = OptimizationRun(
+                user_id         = user_id,
+                symbols         = req.symbols,
+                strategy_type   = req.strategy.type,
+                grid            = req.strategy.grid,
+                strategy_params = req.strategy.parameters or {},
+                start_date      = req.start_date,
+                end_date        = req.end_date,
+                interval        = req.interval,
+                initial_capital = req.initial_capital,
+                position_sizing = req.position_sizing,
+                position_size   = req.position_size,
+                risk_per_trade  = req.risk_per_trade,
+                benchmark_symbol= req.benchmark_symbol,
+                train_days      = req.train_days,
+                test_days       = req.test_days,
+                objective       = req.objective,
+                anchored        = req.anchored,
+                embargo_days    = req.embargo_days,
+                max_combos      = req.max_combos,
+                status          = "complete",
+                summary         = payload["summary"],
+                folds           = payload["folds"],
+                warnings        = {"warnings": payload["warnings"],
+                                   "unused_tail_days": payload["unused_tail_days"]},
+            )
+            db.add(run)
+            await db.commit()
+            await db.refresh(run)
+            return str(run.id)
+    except Exception as e:
+        print(f"[manager] Warning: could not save optimization to DB: {e}")
+        return None
+
+
+async def _run_and_stream_optimize(
+    websocket: WebSocket,
+    req,
+    user_id: Optional[str] = None,
+) -> None:
+    """
+    Run the walk-forward optimizer in its executor and stream progress, fold and
+    complete messages. Sets `cancel` (and so stops the run at the next combination)
+    when the client sends {"action": "stop"}, disconnects, or a send fails.
+    """
+    queue: asyncio.Queue = asyncio.Queue()
+    loop = asyncio.get_running_loop()
+    cancel = threading.Event()
+
+    def emit(message: dict) -> None:
+        if cancel.is_set():
+            return
+        asyncio.run_coroutine_threadsafe(queue.put(message), loop)
+
+    future = loop.run_in_executor(_OPTIMIZE_EXECUTOR, _run_optimize_in_thread, req, emit, cancel)
+
+    async def read_client_messages():
+        try:
+            while not cancel.is_set():
+                data = await websocket.receive_json()
+                if isinstance(data, dict) and data.get("action") == "stop":
+                    cancel.set()
+                    break
+        except Exception:
+            cancel.set()        # the client went away
+
+    reader_task = asyncio.create_task(read_client_messages())
+
+    try:
+        while True:
+            try:
+                message = await asyncio.wait_for(queue.get(), timeout=0.1)
+                await websocket.send_json(message)
+            except asyncio.TimeoutError:
+                if future.done() and queue.empty():
+                    result = future.result()
+                    if result["ok"]:
+                        db_run_id = await _save_optimization(req, user_id, result["result"]) if user_id else None
+                        await websocket.send_json({"type": "complete", **result["result"], "db_run_id": db_run_id})
+                    else:
+                        await websocket.send_json({"type": "error", "message": result["error"]})
+                    break
+    except Exception as send_error:
+        cancel.set()
+        try:
+            await websocket.send_json({"type": "error", "message": f"Connection error: {send_error}"})
+        except Exception:
+            pass
+    finally:
+        cancel.set()
         try:
             reader_task.cancel()
         except Exception:

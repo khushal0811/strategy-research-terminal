@@ -37,7 +37,6 @@ VALID_STRATEGY_TYPES = {
     "dual_momentum",
     "trend_following",
     "volume_weighted_mean_reversion",
-    "custom",  # python_code path — passes through to engine as-is
 }
 
 VALID_INTERVALS = {"1d", "1h", "30m", "15m", "5m", "2m", "1m"}
@@ -53,22 +52,17 @@ class StrategyConfigSchema(BaseModel):
     """
     Strategy configuration — maps directly to engine.config.StrategyConfig.
 
-    For preset/LLM strategies: populate `type` + `parameters`.
-    For custom Python strategies: populate `python_code` (type = "custom").
+    Strategies are always one of the built-in types: populate `type` + `parameters`.
     """
     type: str = Field(
         ...,
-        description="Strategy type key from STRATEGY_REGISTRY, or 'custom' for python_code path.",
+        description="Strategy type key from STRATEGY_REGISTRY.",
         examples=["momentum", "moving_average_crossover"],
     )
     parameters: Dict[str, Any] = Field(
         default_factory=dict,
         description="Keyword arguments passed to the strategy constructor.",
         examples=[{"lookback": 20, "threshold": 0.02}],
-    )
-    python_code: Optional[str] = Field(
-        default=None,
-        description="Custom Python strategy code. Only used when type='custom'.",
     )
 
     @field_validator("type")

@@ -18,12 +18,6 @@ def test_request_fields_reach_the_engine_config(payload):
     cfg.validate()                                                # the engine accepts what the API built
 
 
-def test_custom_strategy_is_refused_at_the_engine_door_too(payload):
-    req = BacktestRequestSchema.model_validate({**payload, "strategy": {"type": "custom", "python_code": "x"}})
-    with pytest.raises(ValueError, match="disabled"):
-        _build_engine_config(req)
-
-
 def test_serialised_metrics_are_json_safe_and_complete(payload, data_dir):
     from run_backtest import run_backtest_from_config
     cfg = _build_engine_config(BacktestRequestSchema.model_validate(payload))

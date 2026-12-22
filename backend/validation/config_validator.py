@@ -53,7 +53,7 @@ def validate_backtest_request(req: BacktestRequestSchema) -> List[str]:
         4. Capital positivity
         5. Position sizing rules
         6. Risk per trade range
-        7. Strategy type in STRATEGY_REGISTRY (or python_code provided)
+        7. Strategy type in STRATEGY_REGISTRY
 
     Args:
         req: Validated BacktestRequestSchema (already passed Pydantic).
@@ -142,25 +142,14 @@ def validate_backtest_request(req: BacktestRequestSchema) -> List[str]:
         )
 
     # ------------------------------------------------------------------
-    # 7. Strategy type
-    #    - "custom" type requires python_code to be non-empty
-    #    - All other types must be in STRATEGY_REGISTRY
+    # 7. Strategy type must be in STRATEGY_REGISTRY
     # ------------------------------------------------------------------
     strategy_type = req.strategy.type
 
-    if strategy_type == "custom":
-        if not config.ALLOW_CUSTOM_STRATEGIES:
-            errors.append(config.CUSTOM_STRATEGIES_DISABLED_MESSAGE)
-        elif not req.strategy.python_code or not req.strategy.python_code.strip():
-            errors.append(
-                "strategy.type is 'custom' but no python_code was provided. "
-                "Provide a Python strategy implementation or select a preset type."
-            )
-    elif strategy_type not in STRATEGY_REGISTRY:
+    if strategy_type not in STRATEGY_REGISTRY:
         errors.append(
             f"Unknown strategy type '{strategy_type}'. "
-            f"Available types: {sorted(STRATEGY_REGISTRY.keys())}. "
-            f"For a custom strategy, set type='custom' and provide python_code."
+            f"Available types: {sorted(STRATEGY_REGISTRY.keys())}."
         )
 
     return errors
