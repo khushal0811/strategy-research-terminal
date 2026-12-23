@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useTerminalStore } from '@/store/terminalStore'
 import { useOptimizerStore } from '@/store/optimizerStore'
+import { runContextFromSavedRun } from '@/lib/runContext'
 import { fetchRuns, fetchRun, deleteRun } from '@/hooks/useRuns'
 import RunHistoryRow from './RunHistoryRow'
 import { RefreshCw, History, Loader2, AlertCircle, Database } from 'lucide-react'
@@ -113,6 +114,7 @@ export default function RunHistory() {
         total_commission_paid: 0.0, // fallback
       }
       
+      store.setRunContext(runContextFromSavedRun(run))
       store.setMetrics(metricsObj)
       store.setStatus('complete')
       

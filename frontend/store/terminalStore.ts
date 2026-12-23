@@ -59,6 +59,25 @@ export interface BacktestMetrics {
   skipped_symbols?: string[]
 }
 
+/**
+ * What produced the metrics on screen: the strategy, universe, period and sizing of that run.
+ * It is captured when a run starts (or restored when a saved run is opened), so the AI report
+ * describes the run that was actually shown and not whatever the form says now.
+ */
+export interface RunContext {
+  strategyType: string
+  strategyParameters: Record<string, number | string>
+  symbols: string[]
+  startDate: string
+  endDate: string
+  interval: string
+  positionSizing: string
+  positionSize: number
+  riskPerTrade: number
+  benchmarkSymbol: string | null
+  includeDividends: boolean
+}
+
 interface TerminalState {
   // Input
   strategyType: string
@@ -95,6 +114,7 @@ interface TerminalState {
   currentEquity: number
 
   // Final results
+  runContext: RunContext | null
   metrics: BacktestMetrics | null
   report: string | null
 
@@ -120,6 +140,7 @@ interface TerminalState {
   appendTrade: (t: Trade) => void
   appendDividend: (d: { symbol: string; dividend_per_share: number; timestamp: string }) => void
   setCurrentEquity: (e: number) => void
+  setRunContext: (c: RunContext | null) => void
   setMetrics: (m: BacktestMetrics) => void
   setReport: (r: string) => void
   setError: (msg: string) => void
@@ -162,6 +183,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   trades: [],
   dividendEvents: [],
   currentEquity: 0,
+  runContext: null,
   metrics: null,
   report: null,
 
@@ -201,6 +223,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   appendTrade: (t) => set((state) => ({ trades: [...state.trades, t] })),
   appendDividend: (d) => set((state) => ({ dividendEvents: [...state.dividendEvents, d] })),
   setCurrentEquity: (e) => set({ currentEquity: e }),
+  setRunContext: (c) => set({ runContext: c }),
   setMetrics: (m) => set({ metrics: m }),
   setReport: (r) => set({ report: r }),
   setError: (msg) => set({ status: 'error', errorMessage: msg }),
@@ -241,6 +264,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
       trades: [],
       dividendEvents: [],
       currentEquity: 0,
+      runContext: null,
       metrics: null,
       report: null,
       wsRef: null
@@ -249,6 +273,6 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   resetRun: () => set({
     runId: null, dbRunId: null, status: 'idle', progress: 0, errorMessage: null,
     equityCurve: [], trades: [], dividendEvents: [], currentEquity: 0,
-    metrics: null, report: null, wsRef: null
+    runContext: null, metrics: null, report: null, wsRef: null
   }),
 }))

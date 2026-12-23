@@ -3,6 +3,7 @@
 import React from 'react'
 import { useTerminalStore } from '@/store/terminalStore'
 import { buildBacktestPayload, launchBacktest } from '@/hooks/useBacktest'
+import { runContextFromPayload } from '@/lib/runContext'
 import { connectBacktest } from '@/hooks/useWebSocket'
 import { toast } from 'sonner'
 
@@ -60,6 +61,7 @@ export default function TerminalDashboard() {
     try {
       // 3. Build the request from the typed strategy selection
       const payload = buildBacktestPayload(store)
+      store.setRunContext(runContextFromPayload(payload))
 
       // 4. Fire launch request
       const runId = await launchBacktest(payload)
