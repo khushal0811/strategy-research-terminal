@@ -41,7 +41,15 @@ class OptimizeRequestSchema(BacktestRequestSchema):
     """POST /api/optimize/run body."""
     strategy: OptimizeStrategySchema  # type: ignore[assignment]
 
-    train_days: int = Field(default=730, ge=1, le=5000, description="Calendar days in each train window.")
+    fold_count: Optional[int] = Field(
+        default=None, ge=1, le=30,
+        description="Number of folds. With train_test_ratio, the server derives train_days and test_days from the range.",
+    )
+    train_test_ratio: Optional[float] = Field(
+        default=None, gt=0, le=20,
+        description="Train days for every test day. Used with fold_count.",
+    )
+    train_days: int = Field(default=730, ge=1, le=5000, description="Calendar days in each train window. Ignored when fold_count and train_test_ratio are given.")
     test_days: int = Field(default=182, ge=1, le=5000, description="Calendar days in each test window.")
     objective: str = Field(default="sharpe_ratio", description="MetricsResult field to maximise.")
     anchored: bool = Field(default=False, description="Grow the train window from the start instead of sliding it.")

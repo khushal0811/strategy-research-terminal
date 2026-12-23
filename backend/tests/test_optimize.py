@@ -14,6 +14,9 @@ from fastapi.testclient import TestClient
 
 import main
 from engine.strategy import STRATEGY_REGISTRY
+from datetime import date
+
+from optimize.windows import windows_for_folds
 from optimize.params import PARAM_SPECS, cross_field_error
 from optimize.router import validate_optimize_request
 from optimize.schemas import OptimizeRequestSchema
@@ -55,6 +58,44 @@ def test_every_strategy_has_rules_and_the_defaults_match_the_engine_constructors
 def test_default_parameters_pass_their_own_cross_field_rules():
     for name, specs in PARAM_SPECS.items():
         assert cross_field_error(name, {}) is None, name
+
+
+# ---------------------------------------------------------------------------
+# Windows from fold count and ratio
+# ---------------------------------------------------------------------------
+
+def test_windows_from_folds_and_ratio_tile_the_range():
+    # Worked example from the docs: 1825 days, 5 folds, 4 train days per test day.
+    assert windows_for_folds(date(2020, 1, 2), date(2024, 12, 30), 5, 4) == (815, 202)
+    assert windows_for_folds(date(2020, 1, 2), date(2024, 12, 30), 5, 4, 30) == (800, 199)
+    for folds, ratio, embargo in [(3, 1, 0), (8, 3, 10), (5, 2.5, 0)]:
+        train, test = windows_for_folds(date(2020, 1, 2), date(2024, 12, 30), folds, ratio, embargo)
+        assert train + embargo + folds * test == 1825          # nothing left over, nothing overflowing
+
+
+def test_a_range_too_short_for_the_folds_gives_no_windows():
+    assert windows_for_folds(date(2024, 1, 1), date(2024, 1, 10), 30, 4) is None
+    assert windows_for_folds(date(2020, 1, 1), date(2024, 12, 30), 0, 4) is None
+
+
+def test_the_server_derives_windows_from_fold_count_and_ratio(client, opt_payload):
+    # The client's train/test days are wrong on purpose: the server must override them.
+    body = {**opt_payload, "fold_count": 4, "train_test_ratio": 2, "train_days": 5, "test_days": 5}
+    r = client.post("/api/optimize/run", json=body)
+    assert r.status_code == 202, r.text
+    assert r.json()["folds"] == 4                    # 726 days -> test 121, train 242
+    req = main_optimize_registry_peek(r.json()["run_id"])
+    assert (req.train_days, req.test_days) == (242, 121)
+
+
+def test_too_many_folds_for_the_range_is_a_422(client, opt_payload):
+    r = client.post("/api/optimize/run", json={**opt_payload, "start_date": "2023-12-01", "fold_count": 30, "train_test_ratio": 1})
+    assert r.status_code == 422 and "too short" in r.json()["detail"]["errors"][0]
+
+
+def main_optimize_registry_peek(run_id):
+    from optimize.router import _optimize_registry
+    return _optimize_registry[run_id]
 
 
 # ---------------------------------------------------------------------------
@@ -189,9 +230,10 @@ def test_an_optimization_row_maps_onto_the_shared_history_shape():
         summary={"stitched_test_return": 0.12, "mean_test_objective": 0.4, "objective_degradation": 0.8},
         folds=[{"test_trades": 3}, {"test_trades": 4}], grid={"period": [7, 14]}, strategy_params={},
         position_sizing="percentage", position_size=20.0, risk_per_trade=0.02, benchmark_symbol="SPY",
-        train_days=250, test_days=90, anchored=False, embargo_days=0, max_combos=200,
+        train_days=250, test_days=90, fold_count=5, train_test_ratio=2.5, anchored=False, embargo_days=0, max_combos=200,
         warnings={"warnings": ["w"], "unused_tail_days": 4},
     )
     d = _optimize_detail(row)
     assert d.kind == "optimize" and d.total_return == 0.12 and d.total_trades == 7
     assert d.warnings == ["w"] and d.unused_tail_days == 4 and d.grid == {"period": [7, 14]}
+    assert d.fold_count == 5 and d.train_test_ratio == 2.5

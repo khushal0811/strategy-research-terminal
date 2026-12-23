@@ -20,6 +20,7 @@ from engine.metrics import MetricsResult
 from engine.strategy import STRATEGY_REGISTRY
 from engine.walkforward import make_folds
 
+from optimize.windows import windows_for_folds
 from optimize.params import PARAM_SPECS, check_value, cross_field_error, normalise_value
 from optimize.schemas import OptimizeRequestSchema, OptimizeRunResponse
 
@@ -46,6 +47,19 @@ def validate_optimize_request(req: OptimizeRequestSchema) -> Tuple[List[str], in
     from validation.config_validator import validate_backtest_request
 
     errors: List[str] = list(validate_backtest_request(req))
+
+    # When the request carries a fold count and ratio, the server derives the windows itself,
+    # so a stale or mistaken train_days/test_days from the client cannot change what runs.
+    if req.fold_count is not None and req.train_test_ratio is not None:
+        derived = windows_for_folds(req.start_date, req.end_date, req.fold_count,
+                                    req.train_test_ratio, req.embargo_days)
+        if derived is None:
+            errors.append(
+                f"The range {req.start_date} to {req.end_date} is too short for {req.fold_count} folds "
+                f"at {req.train_test_ratio} train days per test day."
+            )
+        else:
+            req.train_days, req.test_days = derived
     stype = req.strategy.type
     if stype not in STRATEGY_REGISTRY or stype not in PARAM_SPECS:
         return errors, 0, 0          # already reported above

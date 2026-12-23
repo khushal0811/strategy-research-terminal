@@ -35,7 +35,8 @@ def _optimize_detail(row: OptimizationRun) -> RunDetail:
         strategy_params=row.strategy_params or {}, position_sizing=row.position_sizing,
         risk_per_trade=row.risk_per_trade, benchmark_symbol=row.benchmark_symbol,
         position_size=row.position_size, grid=row.grid, train_days=row.train_days,
-        test_days=row.test_days, anchored=row.anchored, embargo_days=row.embargo_days,
+        test_days=row.test_days,
+        fold_count=row.fold_count, train_test_ratio=row.train_test_ratio, anchored=row.anchored, embargo_days=row.embargo_days,
         max_combos=row.max_combos, summary=row.summary, folds=row.folds,
         warnings=extra.get("warnings", []), unused_tail_days=extra.get("unused_tail_days", 0),
     )

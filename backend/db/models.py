@@ -96,6 +96,8 @@ class OptimizationRun(Base):
     benchmark_symbol = Column(String(20), nullable=True)
     train_days     = Column(Integer, nullable=False)
     test_days      = Column(Integer, nullable=False)
+    fold_count     = Column(Integer, nullable=True)        # the inputs the windows were derived from,
+    train_test_ratio = Column(Float, nullable=True)        # kept so a rerun reproduces them exactly
     objective      = Column(String(50), nullable=False)
     anchored       = Column(Boolean, nullable=False, default=False)
     embargo_days   = Column(Integer, nullable=False, default=0)

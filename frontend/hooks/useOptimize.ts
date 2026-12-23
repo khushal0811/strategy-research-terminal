@@ -21,6 +21,9 @@ export interface OptimizePayload {
   stop_fraction: number
   benchmark_symbol: string | null
   include_dividends: boolean
+  /** The inputs the windows come from. The server derives train and test days from them. */
+  fold_count: number
+  train_test_ratio: number
   train_days: number
   test_days: number
   objective: string
@@ -83,6 +86,8 @@ export function buildOptimizePayload(shared: SharedInputs, opt: OptimizerInputs)
     stop_fraction: shared.stopFraction,
     benchmark_symbol: shared.benchmarkSymbol || null,
     include_dividends: shared.includeDividends,
+    fold_count: opt.foldCount,
+    train_test_ratio: opt.trainRatio,
     train_days: windows.trainDays,
     test_days: windows.testDays,
     objective: opt.objective,

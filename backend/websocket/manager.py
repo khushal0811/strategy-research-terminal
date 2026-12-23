@@ -523,6 +523,8 @@ async def _save_optimization(req, user_id: str, payload: dict) -> Optional[str]:
                 benchmark_symbol= req.benchmark_symbol,
                 train_days      = req.train_days,
                 test_days       = req.test_days,
+                fold_count      = req.fold_count,
+                train_test_ratio= req.train_test_ratio,
                 objective       = req.objective,
                 anchored        = req.anchored,
                 embargo_days    = req.embargo_days,

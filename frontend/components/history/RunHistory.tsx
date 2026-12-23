@@ -70,6 +70,19 @@ export default function RunHistory() {
       // optimizer store and the Optimizer page.
       if (run.kind === 'optimize') {
         useOptimizerStore.getState().loadSaved(run)
+        // Put the run's date range, universe and sizing back too, so rerunning it cuts the
+        // same windows from the same data instead of using whatever is on the page now.
+        useTerminalStore.setState({
+          startDate: run.start_date,
+          endDate: run.end_date,
+          interval: run.interval,
+          capital: run.initial_capital,
+          positionSizing: run.position_sizing,
+          positionSize: run.position_size ?? 100,
+          riskPerTrade: run.risk_per_trade ?? 0.02,
+          benchmarkSymbol: run.benchmark_symbol ?? '',
+          symbols: (run.symbols ?? []).map((s: string) => ({ symbol: s, status: 'ok' as const })),
+        })
         router.push('/optimizer')
         return
       }

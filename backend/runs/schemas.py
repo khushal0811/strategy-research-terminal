@@ -53,6 +53,8 @@ class RunDetail(RunListItem):
     position_size: Optional[float] = None
     grid: Optional[dict] = None
     train_days: Optional[int] = None
+    fold_count: Optional[int] = None
+    train_test_ratio: Optional[float] = None
     test_days: Optional[int] = None
     anchored: Optional[bool] = None
     embargo_days: Optional[int] = None

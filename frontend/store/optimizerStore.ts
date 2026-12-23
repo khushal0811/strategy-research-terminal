@@ -18,8 +18,13 @@ export interface OptimizeEstimate {
   estimatedRuns: number
 }
 
-/** Recover train days per test day from a saved run, so a rerun reproduces its windows. */
+/**
+ * The ratio a saved run was created with. Runs saved since the server started keeping it have
+ * the exact value. Older rows only have day counts, so the ratio is worked back from them,
+ * rounded to one decimal, and a rerun can differ by a day or two.
+ */
 function trainRatioOf(run: any): number {
+  if (typeof run.train_test_ratio === 'number' && run.train_test_ratio > 0) return run.train_test_ratio
   const train = Number(run.train_days)
   const test = Number(run.test_days)
   if (!train || !test) return 4
@@ -148,7 +153,7 @@ export const useOptimizerStore = create<OptimizerState>((set, get) => ({
       ...emptyRun,
       strategyType,
       gridText,
-      foldCount: run.summary?.n_folds ?? run.folds?.length ?? 5,
+      foldCount: run.fold_count ?? run.summary?.n_folds ?? run.folds?.length ?? 5,
       trainRatio: trainRatioOf(run),
       anchored: !!run.anchored,
       embargoDays: run.embargo_days ?? 0,
