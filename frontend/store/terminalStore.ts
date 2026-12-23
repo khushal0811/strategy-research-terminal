@@ -1,8 +1,8 @@
 import { create } from 'zustand'
+import { DEFAULT_STRATEGY, ParamValue, ParamValues, defaultValues } from '@/constants/strategySchema'
 
-export type RunStatus = 'idle' | 'resolving' | 'validating' | 'running' | 'paused' | 'complete' | 'error'
+export type RunStatus = 'idle' | 'validating' | 'running' | 'paused' | 'complete' | 'error'
 export type Interval = '1d' | '1h' | '30m' | '15m' | '5m' | '2m' | '1m'
-export type StrategyMode = 'nl' | 'python'
 export type UniverseMode = 'nl' | 'tickers'
 
 export interface TickerSymbol {
@@ -61,9 +61,8 @@ export interface BacktestMetrics {
 
 interface TerminalState {
   // Input
-  strategyInput: string
-  strategyMode: StrategyMode
-  strategyConfig: object | null
+  strategyType: string
+  strategyParameters: ParamValues
   universeInput: string
   universeMode: UniverseMode
   symbols: TickerSymbol[]
@@ -101,9 +100,8 @@ interface TerminalState {
   report: string | null
 
   // Actions
-  setStrategyInput: (v: string) => void
-  setStrategyMode: (m: StrategyMode) => void
-  setStrategyConfig: (c: object | null) => void
+  setStrategyType: (t: string) => void
+  setStrategyParameter: (name: string, value: ParamValue) => void
   setUniverseInput: (v: string) => void
   setUniverseMode: (m: UniverseMode) => void
   addSymbol: (s: TickerSymbol) => void
@@ -140,9 +138,8 @@ interface TerminalState {
 }
 
 export const useTerminalStore = create<TerminalState>((set, get) => ({
-  strategyInput: '',
-  strategyMode: 'nl',
-  strategyConfig: null,
+  strategyType: DEFAULT_STRATEGY,
+  strategyParameters: defaultValues(DEFAULT_STRATEGY),
   universeInput: '',
   universeMode: 'tickers',
   symbols: [],
@@ -171,9 +168,10 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   metrics: null,
   report: null,
 
-  setStrategyInput: (v) => set({ strategyInput: v }),
-  setStrategyMode: (m) => set({ strategyMode: m }),
-  setStrategyConfig: (c) => set({ strategyConfig: c }),
+  // Switching strategy starts from that strategy's defaults, so no stale field lingers.
+  setStrategyType: (t) => set({ strategyType: t, strategyParameters: defaultValues(t) }),
+  setStrategyParameter: (name, value) =>
+    set((state) => ({ strategyParameters: { ...state.strategyParameters, [name]: value } })),
   setUniverseInput: (v) => set({ universeInput: v }),
   setUniverseMode: (m) => set({ universeMode: m }),
   addSymbol: (s) => set((state) => ({

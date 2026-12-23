@@ -38,16 +38,20 @@ type Mode = 'signin' | 'signup' | 'reset'
 
 const POINTS = [
   {
-    title: 'Describe a strategy in plain English',
-    body: 'An AI helper turns your idea into one of the built-in strategies, with parameters you can adjust. You can also just pick a preset.',
+    title: 'Pick a strategy and set its parameters',
+    body: 'Choose one of ten built-in strategies and type its parameters yourself. Every field is checked as you type, and the engine runs exactly what you enter.',
   },
   {
     title: 'Replay history one bar at a time',
     body: 'The engine sees prices in order, fills orders at the next open, and includes commission and slippage. Results stream in as it runs.',
   },
   {
+    title: 'Check it with walk-forward optimization',
+    body: 'Give each parameter a list of values. The optimizer picks the best on a train window, then scores it on the test window that follows, so you can see how much of the result is overfitting.',
+  },
+  {
     title: 'Keep your runs',
-    body: 'Sign in to save runs and reopen them later. Guests can run the presets, but nothing is saved.',
+    body: 'Sign in to save backtests and optimizations and reopen them later. Guests can run everything, but nothing is saved.',
   },
 ]
 
@@ -158,8 +162,9 @@ export default function AccessScreen() {
               Test a trading idea against history.
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Describe a strategy or pick a preset, run it on historical prices, and watch the
-              equity curve, trades and metrics fill in live. A learning project, not financial advice.
+              Pick a strategy, set its parameters, run it on historical prices, and watch the equity
+              curve, trades and metrics fill in live. Then test whether the parameters hold up on
+              data they were not tuned on. A learning project, not financial advice.
             </p>
 
             <ol className="mt-8 max-w-xl space-y-3">
@@ -352,7 +357,7 @@ export default function AccessScreen() {
                   Continue as Guest <ArrowRight className="h-3 w-3" />
                 </Link>
                 <p className="mt-2 text-[11px] leading-relaxed">
-                  Guests can run presets. Signing in adds the AI helper and saves your runs.
+                  Guests can run backtests and the optimizer. Signing in saves your runs and enables the AI features, which are limited to choosing a stock universe and writing the performance report.
                 </p>
               </div>
             </div>

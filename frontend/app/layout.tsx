@@ -15,7 +15,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Strategy Research Terminal | Quantitative Backtesting Suite",
-  description: "A backtesting terminal for people interested in trading. Resolve trading strategies and asset universes with LLMs, execute deterministic event-driven simulations, and stream live risk metrics.",
+  description: "A backtesting terminal for people interested in trading. Set built-in strategy parameters by hand, run deterministic event-driven simulations with live risk metrics, and tune them with a walk-forward optimizer. AI is used only to pick a stock universe and to write the performance report.",
 };
 
 export default function RootLayout({

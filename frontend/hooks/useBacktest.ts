@@ -1,5 +1,6 @@
 import { SymbolInfoResponse } from '@/types'
 import { useAuthStore } from '@/store/authStore'
+import { readApiError } from '@/lib/api'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
 
@@ -8,7 +9,6 @@ export interface BacktestPayload {
   strategy: {
     type: string
     parameters: Record<string, any>
-    python_code?: string | null
   }
   start_date: string
   end_date: string
@@ -24,12 +24,12 @@ export interface BacktestPayload {
 
 /**
  * Builds the BacktestRequestSchema payload from the Zustand store state.
+ * The strategy is always one of the built-in types with typed parameters.
  */
 export function buildBacktestPayload(storeState: {
   symbols: { symbol: string; status: 'loading' | 'ok' | 'partial' | 'error' }[]
-  strategyMode: 'nl' | 'python'
-  strategyInput: string
-  strategyConfig: any
+  strategyType: string
+  strategyParameters: Record<string, number | string>
   startDate: string
   endDate: string
   interval: string
@@ -45,35 +45,12 @@ export function buildBacktestPayload(storeState: {
     .filter((s) => s.status === 'ok' || s.status === 'partial')
     .map((s) => s.symbol.toUpperCase())
 
-  let strategy: { type: string; parameters: Record<string, any>; python_code?: string | null }
-
-  if (storeState.strategyMode === 'python') {
-    strategy = {
-      type: 'custom',
-      parameters: {},
-      python_code: storeState.strategyInput,
-    }
-  } else {
-    // Natural Language / preset mode
-    if (storeState.strategyConfig) {
-      strategy = {
-        type: storeState.strategyConfig.type,
-        parameters: storeState.strategyConfig.parameters || {},
-        python_code: null,
-      }
-    } else {
-      // Fallback/Default config if none resolved yet
-      strategy = {
-        type: 'moving_average_crossover',
-        parameters: { short_window: 20, long_window: 50 },
-        python_code: null,
-      }
-    }
-  }
-
   return {
     symbols,
-    strategy,
+    strategy: {
+      type: storeState.strategyType,
+      parameters: { ...storeState.strategyParameters },
+    },
     start_date: storeState.startDate,
     end_date: storeState.endDate,
     interval: storeState.interval,
@@ -106,24 +83,7 @@ export async function launchBacktest(payload: BacktestPayload): Promise<string> 
     body: JSON.stringify(payload),
   })
 
-  if (!res.ok) {
-    let errorMessage = 'Failed to launch backtest'
-    try {
-      const errData = await res.json()
-      if (errData.detail) {
-        if (Array.isArray(errData.detail)) {
-          errorMessage = errData.detail.map((e: any) => e.msg).join(', ')
-        } else if (typeof errData.detail === 'string') {
-          errorMessage = errData.detail
-        } else if (errData.detail.errors) {
-          errorMessage = errData.detail.errors.join(', ')
-        }
-      }
-    } catch {
-      // Non-JSON response
-    }
-    throw new Error(errorMessage)
-  }
+  if (!res.ok) throw new Error(await readApiError(res, 'Failed to launch backtest'))
 
   const data = await res.json()
   return data.run_id

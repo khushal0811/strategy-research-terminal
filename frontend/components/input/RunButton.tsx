@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { useTerminalStore } from '@/store/terminalStore'
+import { validateValues } from '@/constants/strategySchema'
 import { Button } from '@/components/ui/button'
 import { Play, Loader2, Pause, Square } from 'lucide-react'
 
@@ -18,6 +19,8 @@ export default function RunButton({ onRun }: RunButtonProps) {
     universeInput,
     startDate,
     endDate,
+    strategyType,
+    strategyParameters,
     currentEquity,
     pauseRun,
     resumeRun,
@@ -32,10 +35,12 @@ export default function RunButton({ onRun }: RunButtonProps) {
 
   const hasNoDates = !startDate || !endDate
 
+  const strategyInvalid = !validateValues(strategyType, strategyParameters).ok
+
   const isDisabled =
     hasNoSymbols ||
     hasNoDates ||
-    status === 'resolving' ||
+    strategyInvalid ||
     status === 'validating' ||
     status === 'running' ||
     status === 'paused'
@@ -56,13 +61,6 @@ export default function RunButton({ onRun }: RunButtonProps) {
   // Dynamic button content based on status
   const renderContent = () => {
     switch (status) {
-      case 'resolving':
-        return (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Resolving strategy...
-          </>
-        )
       case 'validating':
         return (
           <>

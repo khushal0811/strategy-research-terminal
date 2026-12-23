@@ -1,8 +1,10 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useTerminalStore } from '@/store/terminalStore'
+import { useOptimizerStore } from '@/store/optimizerStore'
 import { fetchRuns, fetchRun, deleteRun } from '@/hooks/useRuns'
 import RunHistoryRow from './RunHistoryRow'
 import { RefreshCw, History, Loader2, AlertCircle, Database } from 'lucide-react'
@@ -10,6 +12,7 @@ import { RefreshCw, History, Loader2, AlertCircle, Database } from 'lucide-react
 export default function RunHistory() {
   const { accessToken } = useAuthStore()
   const store = useTerminalStore()
+  const router = useRouter()
   
   const [runs, setRuns] = useState<any[]>([])
   const [isOpen, setIsOpen] = useState(false)
@@ -36,6 +39,11 @@ export default function RunHistory() {
     loadHistory()
   }, [accessToken])
 
+  // Refresh when the list is opened, so a run that just finished is there.
+  useEffect(() => {
+    if (isOpen) loadHistory()
+  }, [isOpen])
+
   // Close modal on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -57,7 +65,15 @@ export default function RunHistory() {
     setLoadingRunId(runId)
     try {
       const run = await fetchRun(accessToken, runId)
-      
+
+      // An optimization restores the fold table, not an equity curve, so it goes to the
+      // optimizer store and the Optimizer page.
+      if (run.kind === 'optimize') {
+        useOptimizerStore.getState().loadSaved(run)
+        router.push('/optimizer')
+        return
+      }
+
       // Populate store with saved results
       store.resetRun()
       
@@ -112,6 +128,7 @@ export default function RunHistory() {
       if (run.ai_report) {
         store.setReport(run.ai_report)
       }
+      router.push('/terminal')
     } catch (err: any) {
       setError(err.message || 'Failed to load run details.')
     } finally {
@@ -129,9 +146,12 @@ export default function RunHistory() {
       await deleteRun(accessToken, runId)
       setRuns(prev => prev.filter(r => r.id !== runId))
       
-      // If loaded run was deleted, reset the store
+      // If a loaded run was deleted, reset the store that shows it
       if (store.dbRunId === runId) {
         store.resetRun()
+      }
+      if (useOptimizerStore.getState().dbRunId === runId) {
+        useOptimizerStore.getState().resetRun()
       }
     } catch (err: any) {
       setError(err.message || 'Failed to delete run.')
@@ -165,7 +185,7 @@ export default function RunHistory() {
               Run History
             </span>
             <span className="text-[10px] text-muted-foreground/60 group-hover:text-muted-foreground transition-all duration-200 font-sans">
-              View saved backtests
+              View saved backtests and optimizations
             </span>
           </div>
         </div>
@@ -206,7 +226,7 @@ export default function RunHistory() {
               {/* Title */}
               <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground flex items-center space-x-1.5">
                 <Database className="h-3.5 w-3.5" />
-                <span>RUN HISTORY DATABASE</span>
+                <span>RUN HISTORY</span>
               </span>
 
               {/* Action Buttons */}
@@ -245,17 +265,18 @@ export default function RunHistory() {
                   <div className="flex flex-col items-center justify-center h-48 text-center p-6 select-none text-muted-foreground font-sans text-xs space-y-1">
                     <History className="h-8 w-8 mb-1 opacity-40 text-primary" />
                     <p className="font-semibold text-foreground">No runs saved yet</p>
-                    <p className="text-[11px] opacity-75">Run a strategy backtest to populate this database.</p>
+                    <p className="text-[11px] opacity-75">Run a backtest or an optimization to populate this list.</p>
                   </div>
                 ) : (
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-border bg-muted/30 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground select-none">
                         <th className="py-2.5 px-4">Date</th>
+                        <th className="py-2.5 px-4">Kind</th>
                         <th className="py-2.5 px-4">Strategy</th>
                         <th className="py-2.5 px-4">Universe</th>
-                        <th className="py-2.5 px-4 text-right">Return</th>
-                        <th className="py-2.5 px-4 text-right">Sharpe</th>
+                        <th className="py-2.5 px-4 text-right" title="Total return for a backtest, stitched out-of-sample return for an optimization">Return</th>
+                        <th className="py-2.5 px-4 text-right" title="Sharpe ratio for a backtest, mean test objective for an optimization">Sharpe / Test</th>
                         <th className="py-2.5 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
@@ -286,7 +307,7 @@ export default function RunHistory() {
         <div className="fixed inset-0 bg-background/60 backdrop-blur-sm flex items-center justify-center z-[60]">
           <div className="flex items-center space-x-3 bg-card border border-border px-5 py-3.5 rounded-lg shadow-2xl text-xs font-mono">
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
-            <span>Loading backtest data...</span>
+            <span>Loading saved run...</span>
           </div>
         </div>
       )}

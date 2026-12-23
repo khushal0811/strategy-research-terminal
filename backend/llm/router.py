@@ -1,5 +1,5 @@
 """
-llm/router.py - Server-side proxy for the strategy copilot (Groq).
+llm/router.py - Server-side proxy for the AI features (Groq): the universe picker and the report writer.
 
 The Groq key lives only in the backend environment. The browser never sees it and
 never calls Groq directly: it sends the user's Supabase access token to this
@@ -72,7 +72,7 @@ def _check_rate_limit(user_id: str) -> None:
         retry = max(1, int(RATE_WINDOW_S - (now - window[0])))
         raise HTTPException(
             status_code=429,
-            detail=f"Too many copilot requests. Try again in {retry}s.",
+            detail=f"Too many AI requests. Try again in {retry}s.",
             headers={"Retry-After": str(retry)},
         )
     window.append(now)
@@ -89,7 +89,7 @@ async def chat(req: ChatRequest, user: User = Depends(get_current_user)):
     if not api_key:
         raise HTTPException(
             status_code=503,
-            detail="The copilot is not configured: GROQ_API_KEY is not set on the server. "
+            detail="The AI features are not configured: GROQ_API_KEY is not set on the server. "
                    "You can also enter your own Groq key in the LLM settings.",
         )
 

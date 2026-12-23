@@ -48,7 +48,7 @@ export default function AIReport() {
         <div className="space-y-1">
           <CardTitle className="text-xl font-bold flex items-center space-x-2">
             <FileText className="h-5 w-5 text-primary" />
-            <span>AI Strategy Report</span>
+            <span>AI Performance Report</span>
           </CardTitle>
           <CardDescription>
             Generate an automated quantitative analysis and review of backtest execution.

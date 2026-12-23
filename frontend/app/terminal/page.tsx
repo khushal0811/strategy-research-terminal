@@ -4,8 +4,6 @@ import React from 'react'
 import { useTerminalStore } from '@/store/terminalStore'
 import { buildBacktestPayload, launchBacktest } from '@/hooks/useBacktest'
 import { connectBacktest } from '@/hooks/useWebSocket'
-import { resolveStrategy } from '@/llm/strategyResolver'
-import { GroqProvider } from '@/llm/providers'
 import { toast } from 'sonner'
 
 // Components
@@ -26,103 +24,50 @@ import UniverseNotes from '@/components/analytics/UniverseNotes'
 import SystemOverlay from '@/components/sections/SystemOverlay'
 
 // Auth & History Components
-import { useAuthStore } from '@/store/authStore'
-import { fetchMe } from '@/hooks/useAuth'
+import { useSessionBootstrap } from '@/hooks/useSession'
+import AppHeader from '@/components/layout/AppHeader'
 import UserMenu from '@/components/auth/UserMenu'
 import AccountSettings from '@/components/settings/AccountSettings'
 import RunHistory from '@/components/history/RunHistory'
 
-import { TrendingUp, Info, RotateCcw } from 'lucide-react'
+import { Info, RotateCcw } from 'lucide-react'
 
 export default function TerminalDashboard() {
   const store = useTerminalStore()
   const {
-    universeMode,
-    symbols,
-    strategyInput,
-    strategyMode,
-    strategyConfig,
-    setStrategyConfig,
     llmApiKey,
     setLlmApiKey,
     setStatus,
     setError,
     status,
-    runId,
     setRunId,
     resetRun,
   } = store
-
-  const { accessToken, setUser } = useAuthStore()
 
   const [llmSettingsOpen, setLlmSettingsOpen] = React.useState(false)
   const [overlayOpen, setOverlayOpen] = React.useState(false) // Start as false for terminal direct access
   const [settingsOpen, setSettingsOpen] = React.useState(false)
 
-  // Hydrate auth tokens from localStorage on client mount.
-  // This MUST run before loadUser — without it, accessToken is null after
-  // every page refresh, which silently breaks: auth headers on POST /api/backtest/run,
-  // authenticated WebSocket connections (no DB save), and AI report persistence.
-  React.useEffect(() => {
-    useAuthStore.getState().hydrate()
-  }, [])
-
-  React.useEffect(() => {
-    async function loadUser() {
-      if (accessToken) {
-        try {
-          const u = await fetchMe(accessToken)
-          setUser(u)
-        } catch {
-          // The API rejected the token. Drop the cached profile only; Supabase
-          // refreshes the session on its own, and a full sign-out here would be
-          // too aggressive for a transient failure.
-          useAuthStore.getState().setUser(null)
-        }
-      }
-    }
-    loadUser()
-  }, [accessToken])
+  useSessionBootstrap()
 
   const handleRun = async () => {
     // 1. Reset previous run
     resetRun()
 
-    // 2. Validate strategy configuration if in NL mode
-    let activeConfig = strategyConfig
-    if (strategyMode === 'nl' && !activeConfig) {
-      setStatus('resolving')
-      try {
-        const provider = new GroqProvider(llmApiKey)
-        const resolved = await resolveStrategy(strategyInput, provider)
-        setStrategyConfig(resolved)
-        activeConfig = resolved
-        toast.success(`Strategy resolved: ${resolved.type}`)
-      } catch (err: any) {
-        console.error(err)
-        setError(err.message || 'Failed to resolve strategy')
-        toast.error(err.message || 'Strategy resolution failed.')
-        return
-      }
-    }
-
-    // 3. Set status to validating
+    // 2. Set status to validating
     setStatus('validating')
 
     try {
-      // 4. Build backtest request payload
-      const payload = buildBacktestPayload({
-        ...store,
-        strategyConfig: activeConfig,
-      })
+      // 3. Build the request from the typed strategy selection
+      const payload = buildBacktestPayload(store)
 
-      // 5. Fire launch request
+      // 4. Fire launch request
       const runId = await launchBacktest(payload)
       setRunId(runId)
       setStatus('running')
       toast.success('Backtest initialized successfully. Streaming metrics...')
 
-      // 6. Connect WebSocket for live updates
+      // 5. Connect WebSocket for live updates
       connectBacktest(runId, store)
     } catch (err: any) {
       console.error(err)
@@ -133,24 +78,10 @@ export default function TerminalDashboard() {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden text-foreground selection:bg-primary selection:text-primary-foreground">
-      {/* Header bar */}
-      <header className="h-[53px] shrink-0 border-b border-border bg-card/60 backdrop-blur-md flex items-center px-4 select-none">
-        <div className="w-full max-w-[1600px] mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-2.5">
-            <div className="bg-primary/10 border border-primary/30 p-1 rounded">
-              <TrendingUp className="h-4.5 w-4.5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-sm font-semibold tracking-tight">
-                Strategy Research Terminal
-              </h1>
-              <p className="text-[10px] text-muted-foreground">
-                Event-driven backtesting
-              </p>
-            </div>
-          </div>
-          
-          <div className="flex items-center space-x-3">
+      <AppHeader
+        subtitle="Event-driven backtesting"
+        actions={
+          <>
             {/* Clear Run button — resets terminal dashboard state */}
             {(store.status !== 'idle' || store.runId !== null) && (
               <button
@@ -181,9 +112,9 @@ export default function TerminalDashboard() {
               <Info className="h-3 w-3" />
             </button>
             <UserMenu onOpenSettings={() => setSettingsOpen(true)} />
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* Main Persistent Layout (Three Columns) */}
       <div className="flex-1 w-full max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-[280px_1fr_320px] gap-6 p-4 lg:p-6 lg:overflow-hidden items-stretch">
@@ -216,7 +147,7 @@ export default function TerminalDashboard() {
                     onChange={(e) => setLlmApiKey(e.target.value)}
                   />
                   <p className="text-[9px] text-muted-foreground/60 leading-normal font-sans">
-                    Required for natural language strategy mapping and universe resolution.
+                    Optional. Used for AI universe selection and the AI report; the server's key is used if blank.
                   </p>
                 </div>
               </div>

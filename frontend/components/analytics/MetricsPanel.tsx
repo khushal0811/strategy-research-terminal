@@ -40,7 +40,6 @@ export default function MetricsPanel() {
         return <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 select-none">COMPLETE</span>
       case 'error':
         return <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-destructive/10 border border-destructive/20 text-destructive select-none">ERROR</span>
-      case 'resolving':
       case 'validating':
         return <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-500 animate-pulse select-none">{status.toUpperCase()}</span>
       case 'idle':

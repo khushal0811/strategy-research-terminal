@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useCallback } from 'react'
-import { X, MessageSquare, ListPlus, Settings2, Play, BarChart3, Sparkles } from 'lucide-react'
+import { X, SlidersHorizontal, ListPlus, Settings2, Play, BarChart3, Sparkles, FlaskConical } from 'lucide-react'
 
 interface SystemOverlayProps {
   open: boolean
@@ -116,7 +116,7 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
             How to Use the Terminal
           </h2>
           <p className="text-xs text-muted-foreground max-w-lg mx-auto leading-relaxed">
-            Follow these steps to run your first backtest. The entire workflow takes about 30 seconds.
+            Follow these steps to run your first backtest, then tune it with the optimizer. A first backtest takes about 30 seconds.
           </p>
         </div>
 
@@ -125,13 +125,12 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
         {/* Steps */}
         <div className="px-8 py-6 space-y-5">
           <GuideStep
-            icon={<MessageSquare className="h-4 w-4" />}
+            icon={<SlidersHorizontal className="h-4 w-4" />}
             iconBg="bg-primary/10 border-primary/30 text-primary"
             step="1"
-            title="Describe Your Strategy"
-            description="Use the Strategy Config panel on the left. Choose 'Natural Language' and type something like:"
-            example={`"Momentum strategy — buy when rate of change exceeds threshold"`}
-            tip="Or select a preset from the dropdown."
+            title="Set Your Strategy Parameters"
+            description="Use the Strategy Config panel on the left. Pick one of the built-in strategies, then type its parameters yourself, for example a short window of 5 and a long window of 20 for the moving average crossover."
+            tip="Each field shows its default and is checked as you type. No AI is involved: the engine runs exactly the numbers you enter."
           />
 
           <GuideStep
@@ -176,7 +175,16 @@ export default function SystemOverlay({ open, onClose }: SystemOverlayProps) {
             step="6"
             title="Read the AI Report"
             description="After the backtest completes, an AI-generated performance report appears with an executive summary, return analysis, risk assessment, and optimization recommendations."
-            tip="The copilot needs you to be signed in. It uses the server's Groq key, or your own key if you enter one in the LLM Settings section."
+            tip="The AI report and AI universe selection need you to be signed in. They use the server's Groq key, or your own key if you enter one in the LLM Settings section."
+          />
+
+          <GuideStep
+            icon={<FlaskConical className="h-4 w-4" />}
+            iconBg="bg-amber-500/10 border-amber-500/20 text-amber-500"
+            step="7"
+            title="Tune with the Optimizer"
+            description="Open the Optimizer tab to run a walk-forward optimization. Give each parameter a list or range of values; for each fold the best combination is chosen on a train window, then scored on the test window after it."
+            tip="Compare the train and test results. A large gap means the parameters were fitted to noise. Optimizer runs are saved to Run History like backtests."
           />
         </div>
 

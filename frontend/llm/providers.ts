@@ -24,7 +24,7 @@ export class GroqProvider implements LLMProvider {
     const { data } = await supabase.auth.getSession()
     const token = data.session?.access_token
     if (!token) {
-      throw new Error('Sign in to use the copilot.')
+      throw new Error('Sign in to use the AI features.')
     }
 
     const response = await fetch(`${API}/api/llm/chat`, {
@@ -42,7 +42,7 @@ export class GroqProvider implements LLMProvider {
     })
 
     if (!response.ok) {
-      let errText = 'Failed to reach the copilot service'
+      let errText = 'Failed to reach the AI service'
       try {
         const errJson = await response.json()
         if (typeof errJson?.detail === 'string') {
