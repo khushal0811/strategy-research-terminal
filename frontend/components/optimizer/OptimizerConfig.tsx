@@ -146,13 +146,13 @@ export default function OptimizerConfig() {
 
         <div className="h-px bg-border/40 w-full" />
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 items-end">
           <NumberField id="opt-folds" label="Number of folds" value={o.foldCount} onChange={o.setFoldCount} min={1} />
-          <NumberField id="opt-ratio" label="Train days per test day" value={o.trainRatio} onChange={o.setTrainRatio} min={0.5} step="any" />
+          <NumberField id="opt-ratio" label="Train : test" value={o.trainRatio} onChange={o.setTrainRatio} min={0.5} step="any" />
         </div>
         <p className="text-[9px] text-muted-foreground/60 leading-normal font-sans">
           {plan.trainDays > 0
-            ? `Each fold trains on about ${plan.trainDays} days, then tests on the next ${plan.testDays}. The windows fill the whole date range.`
+            ? `Train : test is the train days for every test day. Each fold trains on about ${plan.trainDays} days, then tests on the next ${plan.testDays}. The windows fill the whole date range.`
             : 'The date range is split into this many rounds, each a train window followed by a test window.'}
         </p>
 
