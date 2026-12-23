@@ -14,7 +14,8 @@ Design principle:
   - Multiple errors accumulate — caller sees ALL problems at once, not just the first.
   - Error messages are human-readable and actionable (frontend displays them directly).
 
-Called by: POST /api/backtest/run (routes.py) BEFORE registering the run.
+Called by: POST /api/backtest/run (api/routes.py) and POST /api/optimize/run
+(optimize/router.py), before registering the run.
 """
 
 from datetime import date

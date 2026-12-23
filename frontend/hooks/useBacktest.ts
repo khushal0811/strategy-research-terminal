@@ -1,4 +1,3 @@
-import { SymbolInfoResponse } from '@/types'
 import { useAuthStore } from '@/store/authStore'
 import { readApiError } from '@/lib/api'
 
@@ -87,15 +86,4 @@ export async function launchBacktest(payload: BacktestPayload): Promise<string> 
 
   const data = await res.json()
   return data.run_id
-}
-
-/**
- * Fetches symbol information from the backend.
- */
-export async function getSymbolInfo(symbol: string): Promise<SymbolInfoResponse> {
-  const res = await fetch(`${API_URL}/api/data/info/${symbol.toUpperCase()}`)
-  if (!res.ok) {
-    throw new Error(`Failed to fetch symbol info for ${symbol}`)
-  }
-  return res.json()
 }

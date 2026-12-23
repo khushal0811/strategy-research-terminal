@@ -1,16 +1,21 @@
 // Pre-flight checks for an optimizer run, computed from the stores. Used to disable the Run
 // button and to explain why. The server repeats every check.
 import { STRATEGIES } from '@/constants/strategySchema'
-import { makeFolds, summariseGrid } from '@/lib/walkForward'
+import { makeFolds, summariseGrid, windowsForFolds } from '@/lib/walkForward'
+
+/** Grid size limit; the server enforces the same number. */
+export const MAX_COMBOS = 200
+
+/** Test windows shorter than this hold too few trades to say much. */
+const MIN_USEFUL_TEST_DAYS = 90
 
 export interface OptimizerPlanInput {
   strategyType: string
   gridText: Record<string, string>
-  trainDays: number
-  testDays: number
+  foldCount: number
+  trainShare: number
   anchored: boolean
   embargoDays: number
-  maxCombos: number
   startDate: string
   endDate: string
 }
@@ -19,27 +24,42 @@ export interface OptimizerPlan {
   folds: number
   combos: number
   estimatedRuns: number
+  trainDays: number
+  testDays: number
   fieldErrors: Record<string, string>
   problems: string[]
+  /** Things worth knowing that do not stop the run. */
+  warnings: string[]
   ok: boolean
 }
 
 export function planOptimizer(i: OptimizerPlanInput): OptimizerPlan {
   const problems: string[] = []
+  const warnings: string[] = []
   const grid = summariseGrid(i.strategyType, i.gridText)
   if (!STRATEGIES[i.strategyType]) problems.push(`Unknown strategy '${i.strategyType}'.`)
 
-  const windowsOk =
-    Number.isInteger(i.trainDays) && i.trainDays > 0 &&
-    Number.isInteger(i.testDays) && i.testDays > 0 &&
-    Number.isInteger(i.embargoDays) && i.embargoDays >= 0
-  if (!windowsOk) problems.push('Train, test and embargo days must be whole numbers (train and test above zero).')
+  if (!Number.isInteger(i.foldCount) || i.foldCount < 1 || i.foldCount > 30) {
+    problems.push('Number of folds must be a whole number from 1 to 30.')
+  }
+  if (!Number.isInteger(i.embargoDays) || i.embargoDays < 0) {
+    problems.push('Embargo days must be a whole number, 0 or more.')
+  }
 
-  const folds = windowsOk && i.startDate && i.endDate
-    ? makeFolds(i.startDate, i.endDate, i.trainDays, i.testDays, i.anchored, i.embargoDays).length
-    : 0
-  if (windowsOk && i.startDate && i.endDate && folds === 0) {
-    problems.push('The date range is too short for even one train and test window.')
+  const windows = problems.length === 0
+    ? windowsForFolds(i.startDate, i.endDate, i.foldCount, i.trainShare, i.embargoDays)
+    : null
+  let folds = 0
+  if (windows) {
+    folds = makeFolds(i.startDate, i.endDate, windows.trainDays, windows.testDays, i.anchored, i.embargoDays).length
+    if (windows.testDays < MIN_USEFUL_TEST_DAYS) {
+      warnings.push(
+        `Each test window is only ${windows.testDays} days, which holds very few trades. Use fewer folds or a longer date range.`,
+      )
+    }
+    if (i.foldCount < 3) warnings.push('Fewer than 3 folds is thin evidence. Use 3 or more if the range allows.')
+  } else if (problems.length === 0 && i.startDate && i.endDate) {
+    problems.push('The date range is too short for that many folds. Use fewer folds or a longer range.')
   }
 
   if (Object.keys(grid.fieldErrors).length === 0) {
@@ -48,8 +68,17 @@ export function planOptimizer(i: OptimizerPlanInput): OptimizerPlan {
         `${grid.invalidCombos} of ${grid.combos} combinations are invalid: ${grid.invalidExample} Adjust the grid so every combination is valid.`,
       )
     }
-    if (grid.combos > i.maxCombos) {
-      problems.push(`The grid has ${grid.combos} combinations, over the limit of ${i.maxCombos}.`)
+    if (grid.combos > MAX_COMBOS) {
+      problems.push(`The grid has ${grid.combos} combinations, over the limit of ${MAX_COMBOS}.`)
+    }
+    if (grid.combos === 1) {
+      warnings.push(
+        'Every parameter has a single value, so there is nothing to optimize: each fold re-tests the same parameters. Give at least one parameter a list or range.',
+      )
+    } else if (grid.combos > 50) {
+      warnings.push(
+        `${grid.combos} combinations per fold: the more you try, the more likely the winner is luck. Judge the result by the train-to-test gap.`,
+      )
     }
   }
 
@@ -57,8 +86,11 @@ export function planOptimizer(i: OptimizerPlanInput): OptimizerPlan {
     folds,
     combos: grid.combos,
     estimatedRuns: grid.combos * folds + folds,
+    trainDays: windows?.trainDays ?? 0,
+    testDays: windows?.testDays ?? 0,
     fieldErrors: grid.fieldErrors,
     problems,
-    ok: problems.length === 0 && Object.keys(grid.fieldErrors).length === 0,
+    warnings,
+    ok: problems.length === 0 && Object.keys(grid.fieldErrors).length === 0 && folds > 0,
   }
 }

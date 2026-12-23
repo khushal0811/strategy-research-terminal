@@ -27,7 +27,7 @@ export default function FoldTable() {
               <th className="py-2 px-3 text-right">Train {name}</th>
               <th className="py-2 px-3 text-right">Test {name}</th>
               <th className="py-2 px-3 text-right">Test return</th>
-              <th className="py-2 px-3 text-right">Trades</th>
+              <th className="py-2 px-3 text-right" title="Completed round trips in the test window">Round trips</th>
             </tr>
           </thead>
           <tbody>
@@ -47,7 +47,12 @@ export default function FoldTable() {
                   <td className="py-2 px-3 text-muted-foreground whitespace-nowrap">{f.test_start} to {f.test_end}</td>
                   <td className="py-2 px-3 text-foreground">{fmtParams(f.best_parameters)}</td>
                   <td className="py-2 px-3 text-right">{fmtObjective(f.train_objective)}</td>
-                  <td className={`py-2 px-3 text-right font-semibold ${signClass(f.test_objective)}`}>{fmtObjective(f.test_objective)}</td>
+                  <td
+                    className={`py-2 px-3 text-right font-semibold ${signClass(f.test_objective)}`}
+                    title={f.test_objective === null ? 'Not defined in this window, usually because too few trades closed.' : undefined}
+                  >
+                    {fmtObjective(f.test_objective)}
+                  </td>
                   <td className={`py-2 px-3 text-right ${signClass(f.test_return)}`}>{fmtPct(f.test_return)}</td>
                   <td className="py-2 px-3 text-right text-muted-foreground">{f.test_trades}</td>
                 </tr>

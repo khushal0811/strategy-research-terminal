@@ -446,11 +446,6 @@ def _serialize_walk_forward(result: WalkForwardResult, top_n: int) -> dict:
     }
 
 
-def _build_optimize_base_config(req) -> BacktestConfig:
-    """BacktestConfig for the whole date range; the grid values override its parameters."""
-    return _build_engine_config(req)
-
-
 def _run_optimize_in_thread(req, emit_fn, shutdown_event: threading.Event) -> dict:
     """
     Blocking walk-forward run — executes in the optimizer executor.
@@ -458,7 +453,7 @@ def _run_optimize_in_thread(req, emit_fn, shutdown_event: threading.Event) -> di
     Returns { "ok": True, "result": {...} } or { "ok": False, "error": "..." }.
     """
     try:
-        base = _build_optimize_base_config(req)
+        base = _build_engine_config(req)
         result = walk_forward(
             base,
             req.strategy.grid,

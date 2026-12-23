@@ -298,16 +298,3 @@ class SymbolInfoResponse(BaseModel):
     dividend_start: Optional[str] = Field(None, description="Earliest dividend date (ISO).")
     dividend_end: Optional[str] = Field(None, description="Latest dividend date (ISO).")
 
-
-class ValidationErrorResponse(BaseModel):
-    """Response when validation fails before launching a backtest."""
-    valid: bool = False
-    errors: List[str] = Field(..., description="List of human-readable validation errors.")
-
-
-class BacktestStatusResponse(BaseModel):
-    """Response from GET /api/backtest/{id}/status (future use)."""
-    run_id: str
-    status: str  # "queued" | "running" | "complete" | "error"
-    progress: Optional[float] = None  # 0–100
-    error: Optional[str] = None

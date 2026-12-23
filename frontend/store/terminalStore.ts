@@ -78,7 +78,6 @@ interface TerminalState {
   includeDividends: boolean
 
   // LLM
-  llmProvider: string
   llmApiKey: string
 
   // Run state
@@ -112,7 +111,6 @@ interface TerminalState {
   setInterval: (i: Interval) => void
   setCapital: (c: number) => void
   setRiskPerTrade: (r: number) => void
-  setLlmProvider: (p: string) => void
   setLlmApiKey: (k: string) => void
   setRunId: (id: string | null) => void
   setDbRunId: (id: string | null) => void
@@ -153,7 +151,6 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   stopFraction: 0.02,
   benchmarkSymbol: 'SPY',
   includeDividends: true,
-  llmProvider: 'groq',
   llmApiKey: '',
   runId: null,
   dbRunId: null,
@@ -195,7 +192,6 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   setStopFraction: (v) => set({ stopFraction: v }),
   setBenchmarkSymbol: (v) => set({ benchmarkSymbol: v }),
   setIncludeDividends: (v) => set({ includeDividends: v }),
-  setLlmProvider: (p) => set({ llmProvider: p }),
   setLlmApiKey: (k) => set({ llmApiKey: k }),
   setRunId: (id) => set({ runId: id }),
   setDbRunId: (id) => set({ dbRunId: id }),

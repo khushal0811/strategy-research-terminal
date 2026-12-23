@@ -104,7 +104,7 @@ export default function OptimizerPage() {
                 SIMULATION PARAMETERS
               </h3>
               <p className="text-[10px] text-muted-foreground leading-normal font-sans">
-                The date range is cut into train and test windows. Use a range several times longer than the train window. These settings are shared with the Terminal.
+                The date range is cut into the number of folds you choose, each a train window followed by a test window. A longer range gives longer windows. These settings are shared with the Terminal.
               </p>
             </div>
             <div className="h-px bg-border/40 w-full" />

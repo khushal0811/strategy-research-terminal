@@ -3,7 +3,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useOptimizerStore } from '@/store/optimizerStore'
 import { readApiError } from '@/lib/api'
 import type { ParamValue } from '@/constants/strategySchema'
-import { summariseGrid } from '@/lib/walkForward'
+import { summariseGrid, windowsForFolds } from '@/lib/walkForward'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://127.0.0.1:8000'
@@ -48,18 +48,26 @@ interface SharedInputs {
 interface OptimizerInputs {
   strategyType: string
   gridText: Record<string, string>
-  trainDays: number
-  testDays: number
+  foldCount: number
+  trainShare: number
   anchored: boolean
   embargoDays: number
   objective: string
-  topN: number
-  maxCombos: number
 }
 
-/** Build POST /api/optimize/run from the terminal's shared inputs and the optimizer's own. */
+// Fixed server-side limits the UI no longer exposes.
+const TOP_N = 10
+const MAX_COMBOS = 200
+
+/**
+ * Build POST /api/optimize/run from the terminal's shared inputs and the optimizer's own.
+ * The user picks a number of folds; the train and test lengths are derived from it so the
+ * windows tile the date range with no unused tail.
+ */
 export function buildOptimizePayload(shared: SharedInputs, opt: OptimizerInputs): OptimizePayload {
   const { grids } = summariseGrid(opt.strategyType, opt.gridText)
+  const windows = windowsForFolds(shared.startDate, shared.endDate, opt.foldCount, opt.trainShare, opt.embargoDays)
+  if (!windows) throw new Error('The date range is too short for that many folds.')
   return {
     symbols: shared.symbols
       .filter((s) => s.status === 'ok' || s.status === 'partial')
@@ -75,13 +83,13 @@ export function buildOptimizePayload(shared: SharedInputs, opt: OptimizerInputs)
     stop_fraction: shared.stopFraction,
     benchmark_symbol: shared.benchmarkSymbol || null,
     include_dividends: shared.includeDividends,
-    train_days: opt.trainDays,
-    test_days: opt.testDays,
+    train_days: windows.trainDays,
+    test_days: windows.testDays,
     objective: opt.objective,
     anchored: opt.anchored,
     embargo_days: opt.embargoDays,
-    top_n: opt.topN,
-    max_combos: opt.maxCombos,
+    top_n: TOP_N,
+    max_combos: MAX_COMBOS,
   }
 }
 

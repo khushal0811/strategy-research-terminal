@@ -6,7 +6,8 @@ import { AlertCircle, AlertTriangle } from 'lucide-react'
 
 /** Errors, warnings from the run, unused tail days, and the multiple-testing caution. */
 export default function OptimizerNotices() {
-  const { status, errorMessage, warnings, unusedTailDays, summary } = useOptimizerStore()
+  const { status, errorMessage, warnings, unusedTailDays, summary, folds } = useOptimizerStore()
+  const unscored = folds.filter((f) => f.test_objective === null).length
   const manyCombos = (summary?.combos_per_fold ?? 0) > 50
 
   return (
@@ -19,6 +20,26 @@ export default function OptimizerNotices() {
       )}
       {status === 'complete' && (
         <>
+          {summary && summary.combos_per_fold === 1 && (
+            <div className="flex items-start space-x-2 rounded bg-amber-500/10 border border-amber-500/25 p-3 text-xs text-amber-500">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-px" />
+              <span>
+                Only one parameter combination was tried, so nothing was optimized: every fold re-tested the same
+                parameters. Give at least one parameter a list or range of values to search.
+              </span>
+            </div>
+          )}
+          {unscored > 0 && (
+            <div className="flex items-start space-x-2 rounded bg-amber-500/10 border border-amber-500/25 p-3 text-xs text-amber-500">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-px" />
+              <span>
+                The objective was not defined on the test window in {unscored} of {folds.length} fold
+                {folds.length === 1 ? '' : 's'} (n/a), usually because too few trades closed. The averages above
+                leave those folds out. Try fewer folds, a longer range, or an objective that needs fewer
+                trades, such as total return.
+              </span>
+            </div>
+          )}
           {warnings.map((w) => (
             <div key={w} className="flex items-start space-x-2 rounded bg-amber-500/10 border border-amber-500/25 p-3 text-xs text-amber-500">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-px" />

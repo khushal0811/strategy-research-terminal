@@ -22,6 +22,12 @@ export interface StrategyParam {
   max?: number
   step?: number
   options?: string[]
+  /**
+   * What the Optimizer pre-fills for this parameter: a short list or range worth searching.
+   * Without it every parameter would start as a single value and there would be nothing to
+   * optimize. Every value here must pass validateParam.
+   */
+  suggestedGrid?: string
   /** Short hint shown under the field. */
   help?: string
 }
@@ -43,8 +49,8 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'Moving Average Crossover',
     description: 'Buy when the short average crosses above the long one, sell when it crosses back.',
     parameters: [
-      { name: 'short_window', label: 'Short window', type: 'int', default: 5, min: 0, step: 1, help: 'Bars in the fast average.' },
-      { name: 'long_window', label: 'Long window', type: 'int', default: 20, min: 0, step: 1, help: 'Bars in the slow average. Must exceed the short window.' },
+      { name: 'short_window', suggestedGrid: '5, 10, 15', label: 'Short window', type: 'int', default: 5, min: 0, step: 1, help: 'Bars in the fast average.' },
+      { name: 'long_window', suggestedGrid: '20, 50, 100', label: 'Long window', type: 'int', default: 20, min: 0, step: 1, help: 'Bars in the slow average. Must exceed the short window.' },
     ],
     validate: (v) =>
       num(v.short_window) < num(v.long_window)
@@ -56,8 +62,8 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'Momentum',
     description: 'Buy when the rate of change over the lookback exceeds the threshold.',
     parameters: [
-      { name: 'lookback', label: 'Lookback', type: 'int', default: 20, min: 0, step: 1, help: 'Bars used to measure the change.' },
-      { name: 'threshold', label: 'Threshold', type: 'float', default: 0.02, min: 0, minInclusive: true, step: 0.005, help: 'A fraction: 0.02 means 2 percent.' },
+      { name: 'lookback', suggestedGrid: '10, 20, 40', label: 'Lookback', type: 'int', default: 20, min: 0, step: 1, help: 'Bars used to measure the change.' },
+      { name: 'threshold', suggestedGrid: '0.01, 0.02, 0.05', label: 'Threshold', type: 'float', default: 0.02, min: 0, minInclusive: true, step: 0.005, help: 'A fraction: 0.02 means 2 percent.' },
     ],
     validate: () => null,
   },
@@ -66,9 +72,9 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'Mean Reversion',
     description: 'Buy below the lower Bollinger band and exit at the mean or the upper band.',
     parameters: [
-      { name: 'window', label: 'Window', type: 'int', default: 20, min: 0, step: 1, help: 'Bars in the rolling mean.' },
-      { name: 'num_std', label: 'Std deviations', type: 'float', default: 2.0, min: 0, step: 0.1, help: 'Band width in standard deviations.' },
-      { name: 'exit_at', label: 'Exit at', type: 'enum', default: 'mean', options: ['mean', 'upper'], help: 'Where an open position is closed.' },
+      { name: 'window', suggestedGrid: '10, 20, 30', label: 'Window', type: 'int', default: 20, min: 0, step: 1, help: 'Bars in the rolling mean.' },
+      { name: 'num_std', suggestedGrid: '1.5, 2, 2.5', label: 'Std deviations', type: 'float', default: 2.0, min: 0, step: 0.1, help: 'Band width in standard deviations.' },
+      { name: 'exit_at', suggestedGrid: 'mean, upper', label: 'Exit at', type: 'enum', default: 'mean', options: ['mean', 'upper'], help: 'Where an open position is closed.' },
     ],
     validate: () => null,
   },
@@ -77,9 +83,9 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'RSI',
     description: 'Buy when RSI falls below the oversold level, sell when it rises above overbought.',
     parameters: [
-      { name: 'period', label: 'Period', type: 'int', default: 14, min: 0, step: 1, help: 'Bars in the RSI calculation.' },
-      { name: 'oversold', label: 'Oversold', type: 'float', default: 30.0, min: 0, max: 100, step: 1, help: 'Between 0 and 100, below overbought.' },
-      { name: 'overbought', label: 'Overbought', type: 'float', default: 70.0, min: 0, max: 100, step: 1, help: 'Between 0 and 100, above oversold.' },
+      { name: 'period', suggestedGrid: '7, 14, 21', label: 'Period', type: 'int', default: 14, min: 0, step: 1, help: 'Bars in the RSI calculation.' },
+      { name: 'oversold', suggestedGrid: '20, 25, 30', label: 'Oversold', type: 'float', default: 30.0, min: 0, max: 100, step: 1, help: 'Between 0 and 100, below overbought.' },
+      { name: 'overbought', suggestedGrid: '70, 75, 80', label: 'Overbought', type: 'float', default: 70.0, min: 0, max: 100, step: 1, help: 'Between 0 and 100, above oversold.' },
     ],
     validate: (v) =>
       num(v.oversold) < num(v.overbought)
@@ -91,9 +97,9 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'MACD',
     description: 'Buy when the MACD line crosses above its signal line.',
     parameters: [
-      { name: 'fast', label: 'Fast EMA', type: 'int', default: 12, min: 0, step: 1, help: 'Must be less than the slow EMA.' },
-      { name: 'slow', label: 'Slow EMA', type: 'int', default: 26, min: 0, step: 1 },
-      { name: 'signal', label: 'Signal EMA', type: 'int', default: 9, min: 0, step: 1 },
+      { name: 'fast', suggestedGrid: '8, 12', label: 'Fast EMA', type: 'int', default: 12, min: 0, step: 1, help: 'Must be less than the slow EMA.' },
+      { name: 'slow', suggestedGrid: '21, 26', label: 'Slow EMA', type: 'int', default: 26, min: 0, step: 1 },
+      { name: 'signal', suggestedGrid: '7, 9', label: 'Signal EMA', type: 'int', default: 9, min: 0, step: 1 },
     ],
     validate: (v) =>
       num(v.fast) < num(v.slow) ? null : `Fast EMA (${v.fast}) must be less than slow EMA (${v.slow}).`,
@@ -103,7 +109,7 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'Breakout',
     description: 'Buy a new N-bar high, sell a new N-bar low.',
     parameters: [
-      { name: 'lookback', label: 'Lookback', type: 'int', default: 52, min: 0, step: 1, help: 'Bars in the high/low channel.' },
+      { name: 'lookback', suggestedGrid: '20, 52, 100', label: 'Lookback', type: 'int', default: 52, min: 0, step: 1, help: 'Bars in the high/low channel.' },
     ],
     validate: () => null,
   },
@@ -112,9 +118,9 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'Bollinger Band Squeeze',
     description: 'Buy a breakout after a low-volatility squeeze.',
     parameters: [
-      { name: 'window', label: 'Window', type: 'int', default: 20, min: 0, step: 1 },
-      { name: 'num_std', label: 'Std deviations', type: 'float', default: 2.0, min: 0, step: 0.1 },
-      { name: 'squeeze_factor', label: 'Squeeze factor', type: 'float', default: 0.10, min: 0, step: 0.01, help: 'Band width, as a fraction of price, that counts as a squeeze.' },
+      { name: 'window', suggestedGrid: '10, 20, 30', label: 'Window', type: 'int', default: 20, min: 0, step: 1 },
+      { name: 'num_std', suggestedGrid: '1.5, 2, 2.5', label: 'Std deviations', type: 'float', default: 2.0, min: 0, step: 0.1 },
+      { name: 'squeeze_factor', suggestedGrid: '0.05, 0.10, 0.15', label: 'Squeeze factor', type: 'float', default: 0.10, min: 0, step: 0.01, help: 'Band width, as a fraction of price, that counts as a squeeze.' },
     ],
     validate: () => null,
   },
@@ -123,8 +129,8 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'Dual Momentum',
     description: 'Absolute and relative momentum combined.',
     parameters: [
-      { name: 'lookback', label: 'Lookback', type: 'int', default: 20, min: 0, step: 1 },
-      { name: 'avg_lookback', label: 'Average lookback', type: 'int', default: 5, min: 0, step: 1 },
+      { name: 'lookback', suggestedGrid: '10, 20, 40', label: 'Lookback', type: 'int', default: 20, min: 0, step: 1 },
+      { name: 'avg_lookback', suggestedGrid: '3, 5, 10', label: 'Average lookback', type: 'int', default: 5, min: 0, step: 1 },
     ],
     validate: () => null,
   },
@@ -133,7 +139,7 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'Trend Following',
     description: 'Buy while the EMA slope is rising.',
     parameters: [
-      { name: 'period', label: 'EMA period', type: 'int', default: 50, min: 0, step: 1 },
+      { name: 'period', suggestedGrid: '20, 50, 100', label: 'EMA period', type: 'int', default: 50, min: 0, step: 1 },
     ],
     validate: () => null,
   },
@@ -142,8 +148,8 @@ export const STRATEGIES: Record<string, StrategyDef> = {
     label: 'Volume-Weighted Mean Reversion',
     description: 'Buy when price falls below its volume-weighted average by the threshold.',
     parameters: [
-      { name: 'window', label: 'Window', type: 'int', default: 20, min: 0, step: 1 },
-      { name: 'threshold', label: 'Threshold', type: 'float', default: 0.02, min: 0, step: 0.005, help: 'A fraction: 0.02 means 2 percent.' },
+      { name: 'window', suggestedGrid: '10, 20, 30', label: 'Window', type: 'int', default: 20, min: 0, step: 1 },
+      { name: 'threshold', suggestedGrid: '0.01, 0.02, 0.03', label: 'Threshold', type: 'float', default: 0.02, min: 0, step: 0.005, help: 'A fraction: 0.02 means 2 percent.' },
     ],
     validate: () => null,
   },
@@ -151,6 +157,13 @@ export const STRATEGIES: Record<string, StrategyDef> = {
 
 export const STRATEGY_KEYS = Object.keys(STRATEGIES)
 export const DEFAULT_STRATEGY = 'moving_average_crossover'
+
+/** Starting grid text for the Optimizer: the suggested search, or the default as one value. */
+export function suggestedGridText(strategyKey: string): Record<string, string> {
+  const def = STRATEGIES[strategyKey]
+  if (!def) return {}
+  return Object.fromEntries(def.parameters.map((p) => [p.name, p.suggestedGrid ?? String(p.default)]))
+}
 
 export function defaultValues(strategyKey: string): ParamValues {
   const def = STRATEGIES[strategyKey]

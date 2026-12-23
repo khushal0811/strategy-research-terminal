@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_STRATEGY, STRATEGIES, defaultValues } from '@/constants/strategySchema'
+import { DEFAULT_STRATEGY, STRATEGIES, suggestedGridText } from '@/constants/strategySchema'
 import type { OptimizeFold, OptimizeSummary } from '@/types'
 
 export type OptimizeStatus = 'idle' | 'validating' | 'running' | 'complete' | 'error'
@@ -18,23 +18,26 @@ export interface OptimizeEstimate {
   estimatedRuns: number
 }
 
-/** Grid text for a strategy: each parameter starts at its default, a single fixed value. */
-function defaultGridText(strategyType: string): Record<string, string> {
-  const values = defaultValues(strategyType)
-  return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, String(v)]))
+/** Recover the train share from a saved run's window lengths, so a rerun reproduces its windows. */
+function trainShareOf(run: any): number {
+  const folds = run.summary?.n_folds ?? run.folds?.length ?? 0
+  const train = Number(run.train_days)
+  const test = Number(run.test_days)
+  if (!folds || !train || !test) return 0.5
+  return Math.min(0.95, Math.max(0.05, Math.round((1 - (folds * test) / (train + folds * test + (run.embargo_days ?? 0))) * 100) / 100))
 }
 
 interface OptimizerState {
   // Settings (dates, universe and sizing come from the terminal store, shared on purpose)
   strategyType: string
   gridText: Record<string, string>
-  trainDays: number
-  testDays: number
+  /** How many train/test folds to cut the date range into. Window lengths follow from it. */
+  foldCount: number
+  /** Share of the range that is not test data (advanced). */
+  trainShare: number
   anchored: boolean
   embargoDays: number
   objective: string
-  topN: number
-  maxCombos: number
 
   // Run state
   runId: string | null
@@ -54,13 +57,11 @@ interface OptimizerState {
 
   setStrategyType: (t: string) => void
   setGridText: (name: string, text: string) => void
-  setTrainDays: (n: number) => void
-  setTestDays: (n: number) => void
+  setFoldCount: (n: number) => void
+  setTrainShare: (n: number) => void
   setAnchored: (b: boolean) => void
   setEmbargoDays: (n: number) => void
   setObjective: (o: string) => void
-  setTopN: (n: number) => void
-  setMaxCombos: (n: number) => void
 
   setRunId: (id: string | null) => void
   setDbRunId: (id: string | null) => void
@@ -95,25 +96,21 @@ const emptyRun = {
 
 export const useOptimizerStore = create<OptimizerState>((set, get) => ({
   strategyType: DEFAULT_STRATEGY,
-  gridText: defaultGridText(DEFAULT_STRATEGY),
-  trainDays: 730,
-  testDays: 182,
+  gridText: suggestedGridText(DEFAULT_STRATEGY),
+  foldCount: 5,
+  trainShare: 0.5,
   anchored: false,
   embargoDays: 0,
   objective: 'sharpe_ratio',
-  topN: 10,
-  maxCombos: 200,
   ...emptyRun,
 
-  setStrategyType: (t) => set({ strategyType: t, gridText: defaultGridText(t) }),
+  setStrategyType: (t) => set({ strategyType: t, gridText: suggestedGridText(t) }),
   setGridText: (name, text) => set((s) => ({ gridText: { ...s.gridText, [name]: text } })),
-  setTrainDays: (n) => set({ trainDays: n }),
-  setTestDays: (n) => set({ testDays: n }),
+  setFoldCount: (n) => set({ foldCount: n }),
+  setTrainShare: (n) => set({ trainShare: n }),
   setAnchored: (b) => set({ anchored: b }),
   setEmbargoDays: (n) => set({ embargoDays: n }),
   setObjective: (o) => set({ objective: o }),
-  setTopN: (n) => set({ topN: n }),
-  setMaxCombos: (n) => set({ maxCombos: n }),
 
   setRunId: (id) => set({ runId: id }),
   setDbRunId: (id) => set({ dbRunId: id }),
@@ -144,7 +141,7 @@ export const useOptimizerStore = create<OptimizerState>((set, get) => ({
 
   loadSaved: (run) => {
     const strategyType: string = STRATEGIES[run.strategy_type] ? run.strategy_type : DEFAULT_STRATEGY
-    const gridText = defaultGridText(strategyType)
+    const gridText = suggestedGridText(strategyType)
     for (const [name, values] of Object.entries(run.grid ?? {})) {
       if (Array.isArray(values)) gridText[name] = values.join(', ')
     }
@@ -152,12 +149,11 @@ export const useOptimizerStore = create<OptimizerState>((set, get) => ({
       ...emptyRun,
       strategyType,
       gridText,
-      trainDays: run.train_days ?? 730,
-      testDays: run.test_days ?? 182,
+      foldCount: run.summary?.n_folds ?? run.folds?.length ?? 5,
+      trainShare: trainShareOf(run),
       anchored: !!run.anchored,
       embargoDays: run.embargo_days ?? 0,
       objective: run.objective ?? 'sharpe_ratio',
-      maxCombos: run.max_combos ?? 200,
       status: 'complete',
       dbRunId: run.id ?? null,
       folds: run.folds ?? [],

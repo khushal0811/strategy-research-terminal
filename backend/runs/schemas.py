@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import List, Optional, Any
 from datetime import date, datetime
 import uuid
@@ -31,8 +31,7 @@ class RunListItem(BaseModel):
     mean_test_objective: Optional[float] = None
     objective_degradation: Optional[float] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class RunDetail(RunListItem):
     strategy_params: dict

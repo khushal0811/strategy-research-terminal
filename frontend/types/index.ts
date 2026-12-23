@@ -2,23 +2,6 @@
 // Most types are co-located with the Zustand store (store/terminalStore.ts)
 // This file holds API response shapes and utility types.
 
-export interface SymbolInfoResponse {
-  symbol: string
-  exists: boolean
-  fetchable: boolean
-  start: string | null
-  end: string | null
-  row_count: number
-  has_dividends: boolean
-  dividend_start: string | null
-  dividend_end: string | null
-}
-
-export interface BacktestRunResponse {
-  run_id: string
-  status: string
-}
-
 // WebSocket message union type
 export type WsMessage =
   | { type: 'progress'; bar: number; total: number; percent: number; equity: number; timestamp: string }

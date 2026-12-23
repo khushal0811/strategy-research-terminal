@@ -1,8 +1,6 @@
 """The seam between the API and the engine: field mapping and metric serialisation."""
 import json
 
-import pytest
-
 from api.schemas import BacktestRequestSchema
 from websocket.manager import _build_engine_config, _serialize_metrics
 

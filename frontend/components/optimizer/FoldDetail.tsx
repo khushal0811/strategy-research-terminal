@@ -50,7 +50,7 @@ export default function FoldDetail() {
         <Row label="Gap (train - test)" value={fmtObjective(gap)} className={gap !== null && gap > 0 ? 'text-amber-500' : 'text-emerald-500'} />
         <Row label="Train return" value={fmtPct(fold.train_return)} className={signClass(fold.train_return)} />
         <Row label="Test return" value={fmtPct(fold.test_return)} className={signClass(fold.test_return)} />
-        <Row label="Test trades" value={fold.test_trades} />
+        <Row label="Test round trips" value={fold.test_trades} />
         {fold.combinations_ran !== undefined && (
           <Row label="Combinations run" value={`${fold.combinations_ran} of ${fold.combinations_tried}`} />
         )}

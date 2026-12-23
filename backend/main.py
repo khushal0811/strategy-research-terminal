@@ -49,7 +49,11 @@ CORS_ORIGINS = [o.strip() for o in _cors_origins_raw.split(",")]
 
 app = FastAPI(
     title="Strategy Research Terminal",
-    description="FastAPI backend for the AI-assisted quantitative research platform.",
+    description=(
+        "FastAPI backend for the Strategy Research Terminal: deterministic event-driven "
+        "backtests and a walk-forward optimizer. AI is used only for universe selection "
+        "and the performance report."
+    ),
     version="1.0.0",
     lifespan=lifespan,
 )

@@ -5,19 +5,26 @@ import { useOptimizerStore } from '@/store/optimizerStore'
 import { objectiveLabel } from '@/constants/objectives'
 import { fmtObjective, fmtPct, signClass } from '@/lib/format'
 
-function Stat({ label, value, className = '', hint }: { label: string; value: string; className?: string; hint?: string }) {
+function Stat({
+  label, value, className = '', hint, sub,
+}: { label: string; value: string; className?: string; hint?: string; sub?: string }) {
   return (
     <div className="border border-border/60 bg-card/25 rounded p-3 space-y-1" title={hint}>
       <p className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
       <p className={`text-base font-mono font-semibold ${className}`}>{value}</p>
+      {sub && <p className="text-[9px] font-sans text-amber-500">{sub}</p>}
     </div>
   )
 }
 
 /** The numbers worth reading: out-of-sample results and the gap to in-sample. */
 export default function SummaryStrip() {
-  const { summary, status } = useOptimizerStore()
+  const { summary, status, folds } = useOptimizerStore()
   if (!summary || status !== 'complete') return null
+  // The metric is undefined in a window with too few closed trades (profit factor needs a
+  // loss, for one). Those folds are left out of the mean, so say how many it really covers.
+  const scored = folds.filter((f) => f.test_objective !== null).length
+  const coverage = scored < folds.length ? `only ${scored} of ${folds.length} folds scored` : undefined
   const name = objectiveLabel(summary.objective)
   const degradation = summary.objective_degradation
 
@@ -30,12 +37,14 @@ export default function SummaryStrip() {
           value={fmtObjective(summary.mean_test_objective)}
           className={signClass(summary.mean_test_objective)}
           hint="Out-of-sample: the same parameters on data they never saw."
+          sub={coverage}
         />
         <Stat
           label="Degradation"
           value={fmtObjective(degradation)}
           className={degradation !== null && degradation > 0 ? 'text-amber-500' : 'text-emerald-500'}
-          hint="Train minus test, averaged over folds. Near zero is what you hope for."
+          hint="Train minus test, averaged over the folds that have both. Near zero is what you hope for."
+          sub={coverage}
         />
         <Stat
           label="Stitched test return"
