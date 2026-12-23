@@ -55,7 +55,7 @@ export default function RunButton({ onRun }: RunButtonProps) {
       return base + "disabled:bg-muted/20 disabled:text-muted-foreground/40 disabled:border disabled:border-border/20 disabled:opacity-80 disabled:cursor-not-allowed"
     }
     // Idle/Active with nice glow effect on hover
-    return base + "bg-primary text-primary-foreground hover:bg-primary/95 hover:shadow-[0_0_15px_rgba(37,99,235,0.35)] hover:border-primary/50 cursor-pointer"
+    return base + "bg-primary text-primary-foreground hover:bg-primary/95 hover:shadow-[0_0_15px_hsl(17_42%_62%/0.3)] hover:border-primary/50 cursor-pointer"
   }
 
   // Dynamic button content based on status

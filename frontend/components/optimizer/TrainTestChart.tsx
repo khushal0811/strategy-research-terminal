@@ -61,8 +61,8 @@ export default function TrainTestChart() {
                 }}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="train" name="Train (in-sample)" fill="var(--muted-foreground)" radius={[2, 2, 0, 0]} />
-              <Bar dataKey="test" name="Test (out-of-sample)" fill="var(--primary)" radius={[2, 2, 0, 0]} />
+              <Bar dataKey="train" name="Train (in-sample)" fill="var(--muted-foreground)" fillOpacity={0.45} radius={[2, 2, 0, 0]} />
+              <Bar dataKey="test" name="Test (out-of-sample)" fill="var(--primary)" fillOpacity={0.9} radius={[2, 2, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

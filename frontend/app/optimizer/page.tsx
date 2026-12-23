@@ -61,7 +61,7 @@ export default function OptimizerPage() {
   const hasRun = opt.status !== 'idle' || opt.runId !== null
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden text-foreground selection:bg-primary selection:text-primary-foreground">
+    <div className="terminal-theme flex flex-col h-screen overflow-hidden text-foreground selection:bg-primary selection:text-primary-foreground">
       <AppHeader
         subtitle="Walk-forward optimizer"
         actions={

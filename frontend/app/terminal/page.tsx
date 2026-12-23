@@ -77,7 +77,7 @@ export default function TerminalDashboard() {
   }
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden text-foreground selection:bg-primary selection:text-primary-foreground">
+    <div className="terminal-theme flex flex-col h-screen overflow-hidden text-foreground selection:bg-primary selection:text-primary-foreground">
       <AppHeader
         subtitle="Event-driven backtesting"
         actions={
@@ -105,7 +105,7 @@ export default function TerminalDashboard() {
               className="flex items-center justify-center w-6 h-6 rounded-full
                          border border-border bg-card
                          text-muted-foreground hover:text-primary
-                         hover:border-primary/40 hover:shadow-[0_0_8px_rgba(37,99,235,0.15)]
+                         hover:border-primary/40 hover:shadow-[0_0_8px_hsl(17_42%_62%/0.15)]
                          transition-all duration-200 cursor-pointer
                          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >

@@ -96,6 +96,39 @@
   --color-rose-950: hsl(2 45% 14%);
 }
 
+/* Terminal and Optimizer pages: the same warm family as the landing page, but with the
+   contrast turned down for long sessions. The background is lifted off near-black, cards sit
+   a step above it, text is a soft cream-grey rather than near-white, borders are quieter,
+   and the accent and status colours are less saturated. Variables only, so every component
+   and chart that reads them follows. */
+.terminal-theme {
+  --background: hsl(40 6% 12%);
+  --foreground: hsl(42 14% 84%);
+  --card: hsl(40 6% 14.5%);
+  --card-foreground: hsl(42 14% 84%);
+  --popover: hsl(40 6% 16.5%);
+  --popover-foreground: hsl(42 14% 84%);
+  --primary: hsl(17 42% 62%);
+  --primary-foreground: hsl(40 6% 10%);
+  --secondary: hsl(40 5% 19%);
+  --secondary-foreground: hsl(42 14% 84%);
+  --muted: hsl(40 5% 19%);
+  --muted-foreground: hsl(42 8% 62%);
+  --accent: hsl(40 5% 19%);
+  --accent-foreground: hsl(42 14% 84%);
+  --destructive: hsl(2 42% 62%);
+  --border: hsl(40 5% 23%);
+  --input: hsl(40 5% 25%);
+  --ring: hsl(17 42% 62%);
+  --color-emerald-400: hsl(150 24% 62%);
+  --color-emerald-500: hsl(150 24% 56%);
+  --color-amber-500: hsl(38 46% 62%);
+  --color-yellow-500: hsl(38 46% 62%);
+  --color-rose-500: hsl(2 42% 62%);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
