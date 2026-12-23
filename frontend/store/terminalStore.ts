@@ -137,7 +137,9 @@ interface TerminalState {
   setStatus: (s: RunStatus) => void
   setProgress: (p: number) => void
   appendEquityPoint: (p: EquityPoint) => void
+  appendEquityPoints: (p: EquityPoint[]) => void
   appendTrade: (t: Trade) => void
+  appendTrades: (t: Trade[]) => void
   appendDividend: (d: { symbol: string; dividend_per_share: number; timestamp: string }) => void
   setCurrentEquity: (e: number) => void
   setRunContext: (c: RunContext | null) => void
@@ -221,6 +223,8 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   setProgress: (p) => set({ progress: p }),
   appendEquityPoint: (p) => set((state) => ({ equityCurve: [...state.equityCurve, p] })),
   appendTrade: (t) => set((state) => ({ trades: [...state.trades, t] })),
+  appendEquityPoints: (p) => set((state) => ({ equityCurve: state.equityCurve.concat(p) })),
+  appendTrades: (t) => set((state) => ({ trades: state.trades.concat(t) })),
   appendDividend: (d) => set((state) => ({ dividendEvents: [...state.dividendEvents, d] })),
   setCurrentEquity: (e) => set({ currentEquity: e }),
   setRunContext: (c) => set({ runContext: c }),

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useTerminalStore } from '@/store/terminalStore'
 import {
   LineChart,
@@ -14,6 +14,18 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
+const MAX_CHART_POINTS = 600
+
+function toChartRow(point: { timestamp: string; equity: number }, initial: number) {
+  const pctReturn = ((point.equity - initial) / initial) * 100
+  return {
+    date: new Date(point.timestamp).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }),
+    rawDate: point.timestamp,
+    equity: Math.round(point.equity * 100) / 100,
+    return: Math.round(pctReturn * 100) / 100,
+  }
+}
+
 export default function EquityCurve() {
   const { equityCurve, metrics, capital, currentEquity, status } = useTerminalStore()
   const [isMounted, setIsMounted] = useState(false)
@@ -22,6 +34,21 @@ export default function EquityCurve() {
   useEffect(() => {
     setIsMounted(true)
   }, [])
+
+  // Chart points. The run streams one equity value per bar (thousands over a long range), so
+  // the series is thinned to a few hundred points for drawing. The last point is always kept
+  // so the line ends where the portfolio is now. Memoised: it only changes when data arrives.
+  const chartData = useMemo(() => {
+    const initial = equityCurve.length > 0 ? equityCurve[0].equity || capital : capital
+    const step = Math.max(1, Math.ceil(equityCurve.length / MAX_CHART_POINTS))
+    const rows: { date: string; rawDate: string; equity: number; return: number }[] = []
+    for (let i = 0; i < equityCurve.length; i += step) {
+      rows.push(toChartRow(equityCurve[i], initial))
+    }
+    const last = equityCurve[equityCurve.length - 1]
+    if (last && (equityCurve.length - 1) % step !== 0) rows.push(toChartRow(last, initial))
+    return rows
+  }, [equityCurve, capital])
 
   if (!isMounted) {
     return (
@@ -57,26 +84,6 @@ export default function EquityCurve() {
   const alphaStr = metrics && metrics.alpha !== null 
     ? `${metrics.alpha * 100 >= 0 ? '+' : ''}${(metrics.alpha * 100).toFixed(2)}%`
     : '—'
-
-  // Format data for Recharts
-  const initialEquity = hasData ? equityCurve[0]?.equity || capital : capital
-
-  const chartData = equityCurve.map((point, idx) => {
-    let displayEquity = point.equity
-
-    const pctReturn = ((displayEquity - initialEquity) / initialEquity) * 100
-
-    return {
-      date: new Date(point.timestamp).toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      }),
-      rawDate: point.timestamp,
-      equity: Math.round(displayEquity * 100) / 100,
-      return: Math.round(pctReturn * 100) / 100,
-    }
-  })
 
   const formatYAxis = (value: number) => {
     return `$${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`
@@ -201,6 +208,10 @@ export default function EquityCurve() {
                   stroke="var(--primary)"
                   strokeWidth={2}
                   dot={false}
+                  // Off on purpose: the data changes many times a second while a run streams, and
+                  // every change restarts the draw-in animation, so the line stayed at zero length
+                  // until the run ended.
+                  isAnimationActive={false}
                   activeDot={{ r: 4, strokeWidth: 0 }}
                 />
               </LineChart>
