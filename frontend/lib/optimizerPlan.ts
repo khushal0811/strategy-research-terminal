@@ -13,7 +13,7 @@ export interface OptimizerPlanInput {
   strategyType: string
   gridText: Record<string, string>
   foldCount: number
-  trainShare: number
+  trainRatio: number
   anchored: boolean
   embargoDays: number
   startDate: string
@@ -42,12 +42,15 @@ export function planOptimizer(i: OptimizerPlanInput): OptimizerPlan {
   if (!Number.isInteger(i.foldCount) || i.foldCount < 1 || i.foldCount > 30) {
     problems.push('Number of folds must be a whole number from 1 to 30.')
   }
+  if (!Number.isFinite(i.trainRatio) || i.trainRatio < 0.5 || i.trainRatio > 20) {
+    problems.push('Train days per test day must be between 0.5 and 20.')
+  }
   if (!Number.isInteger(i.embargoDays) || i.embargoDays < 0) {
     problems.push('Embargo days must be a whole number, 0 or more.')
   }
 
   const windows = problems.length === 0
-    ? windowsForFolds(i.startDate, i.endDate, i.foldCount, i.trainShare, i.embargoDays)
+    ? windowsForFolds(i.startDate, i.endDate, i.foldCount, i.trainRatio, i.embargoDays)
     : null
   let folds = 0
   if (windows) {

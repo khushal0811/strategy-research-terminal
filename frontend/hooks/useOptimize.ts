@@ -49,7 +49,7 @@ interface OptimizerInputs {
   strategyType: string
   gridText: Record<string, string>
   foldCount: number
-  trainShare: number
+  trainRatio: number
   anchored: boolean
   embargoDays: number
   objective: string
@@ -66,7 +66,7 @@ const MAX_COMBOS = 200
  */
 export function buildOptimizePayload(shared: SharedInputs, opt: OptimizerInputs): OptimizePayload {
   const { grids } = summariseGrid(opt.strategyType, opt.gridText)
-  const windows = windowsForFolds(shared.startDate, shared.endDate, opt.foldCount, opt.trainShare, opt.embargoDays)
+  const windows = windowsForFolds(shared.startDate, shared.endDate, opt.foldCount, opt.trainRatio, opt.embargoDays)
   if (!windows) throw new Error('The date range is too short for that many folds.')
   return {
     symbols: shared.symbols

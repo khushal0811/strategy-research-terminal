@@ -49,22 +49,25 @@ export interface DerivedWindows {
 }
 
 /**
- * Turn "how many folds" into window lengths that tile the whole date range with no unused
- * tail: the last test window ends on the end date. trainShare is the part of the range
- * that is not test data (0.5 means half the range is test windows). Returns null when the
- * range cannot hold that many folds.
+ * Turn "how many folds" and "train days per test day" into window lengths that tile the
+ * whole date range with no unused tail: the last test window ends on the end date.
+ *
+ * With K folds and ratio r (train days per test day), the range holds the train window,
+ * the embargo and K test windows, so one test window is (range - embargo) / (r + K) days
+ * and the train window is whatever is left. Returns null when the range cannot hold that.
  */
 export function windowsForFolds(
   start: string,
   end: string,
   foldCount: number,
-  trainShare: number,
+  trainTestRatio: number,
   embargoDays: number,
 ): DerivedWindows | null {
   if (!start || !end || !Number.isInteger(foldCount) || foldCount < 1) return null
-  if (!(trainShare > 0 && trainShare < 1) || !Number.isInteger(embargoDays) || embargoDays < 0) return null
+  if (!(trainTestRatio > 0) || !Number.isFinite(trainTestRatio)) return null
+  if (!Number.isInteger(embargoDays) || embargoDays < 0) return null
   const totalDays = Math.round((toUtc(end) - toUtc(start)) / DAY_MS) + 1
-  const testDays = Math.floor((totalDays * (1 - trainShare)) / foldCount)
+  const testDays = Math.floor((totalDays - embargoDays) / (trainTestRatio + foldCount))
   const trainDays = totalDays - foldCount * testDays - embargoDays
   if (testDays < 1 || trainDays < 1) return null
   return { trainDays, testDays }

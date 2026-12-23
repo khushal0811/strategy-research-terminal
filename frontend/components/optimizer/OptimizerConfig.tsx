@@ -20,7 +20,7 @@ export function useOptimizerPlan() {
     strategyType: o.strategyType,
     gridText: o.gridText,
     foldCount: o.foldCount,
-    trainShare: o.trainShare,
+    trainRatio: o.trainRatio,
     anchored: o.anchored,
     embargoDays: o.embargoDays,
     startDate,
@@ -84,8 +84,8 @@ function GridField({ param, error }: { param: StrategyParam; error?: string }) {
 }
 
 function NumberField({
-  id, label, value, onChange, min, help,
-}: { id: string; label: string; value: number; onChange: (n: number) => void; min: number; help?: string }) {
+  id, label, value, onChange, min, help, step = 1,
+}: { id: string; label: string; value: number; onChange: (n: number) => void; min: number; help?: string; step?: number | 'any' }) {
   return (
     <div className="space-y-1">
       <label htmlFor={id} className={LABEL}>{label}</label>
@@ -93,7 +93,7 @@ function NumberField({
         id={id}
         type="number"
         min={min}
-        step={1}
+        step={step}
         value={Number.isNaN(value) ? '' : value}
         onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
         className="h-8 text-xs font-mono"
@@ -146,18 +146,15 @@ export default function OptimizerConfig() {
 
         <div className="h-px bg-border/40 w-full" />
 
-        <NumberField
-          id="opt-folds"
-          label="Number of folds"
-          value={o.foldCount}
-          onChange={o.setFoldCount}
-          min={1}
-          help={
-            plan.trainDays > 0
-              ? `Each fold trains on about ${plan.trainDays} days, then tests on the next ${plan.testDays}.`
-              : 'The date range is split into this many train and test rounds.'
-          }
-        />
+        <div className="grid grid-cols-2 gap-2.5">
+          <NumberField id="opt-folds" label="Number of folds" value={o.foldCount} onChange={o.setFoldCount} min={1} />
+          <NumberField id="opt-ratio" label="Train days per test day" value={o.trainRatio} onChange={o.setTrainRatio} min={0.5} step="any" />
+        </div>
+        <p className="text-[9px] text-muted-foreground/60 leading-normal font-sans">
+          {plan.trainDays > 0
+            ? `Each fold trains on about ${plan.trainDays} days, then tests on the next ${plan.testDays}. The windows fill the whole date range.`
+            : 'The date range is split into this many rounds, each a train window followed by a test window.'}
+        </p>
 
         <div className="flex flex-col space-y-1">
           <label htmlFor="opt-objective" className={LABEL}>Optimize for</label>
@@ -178,22 +175,6 @@ export default function OptimizerConfig() {
         </button>
         {advancedOpen && (
           <div className="space-y-2.5">
-            <div className="space-y-1">
-              <label htmlFor="opt-share" className={LABEL}>Training share: {Math.round(o.trainShare * 100)}%</label>
-              <input
-                id="opt-share"
-                type="range"
-                min={30}
-                max={90}
-                step={5}
-                value={Math.round(o.trainShare * 100)}
-                onChange={(e) => o.setTrainShare(Number(e.target.value) / 100)}
-                className="w-full cursor-pointer"
-              />
-              <p className="text-[9px] text-muted-foreground/60 leading-normal font-sans">
-                How much of the range is training data. The rest is split evenly into the test windows.
-              </p>
-            </div>
             <NumberField id="opt-embargo" label="Embargo days" value={o.embargoDays} onChange={o.setEmbargoDays} min={0} help="Calendar days left empty between train and test." />
             <label className="flex items-center space-x-2 text-xs cursor-pointer">
               <input

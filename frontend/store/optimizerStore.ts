@@ -18,13 +18,12 @@ export interface OptimizeEstimate {
   estimatedRuns: number
 }
 
-/** Recover the train share from a saved run's window lengths, so a rerun reproduces its windows. */
-function trainShareOf(run: any): number {
-  const folds = run.summary?.n_folds ?? run.folds?.length ?? 0
+/** Recover train days per test day from a saved run, so a rerun reproduces its windows. */
+function trainRatioOf(run: any): number {
   const train = Number(run.train_days)
   const test = Number(run.test_days)
-  if (!folds || !train || !test) return 0.5
-  return Math.min(0.95, Math.max(0.05, Math.round((1 - (folds * test) / (train + folds * test + (run.embargo_days ?? 0))) * 100) / 100))
+  if (!train || !test) return 4
+  return Math.max(0.5, Math.round((train / test) * 10) / 10)
 }
 
 interface OptimizerState {
@@ -33,8 +32,8 @@ interface OptimizerState {
   gridText: Record<string, string>
   /** How many train/test folds to cut the date range into. Window lengths follow from it. */
   foldCount: number
-  /** Share of the range that is not test data (advanced). */
-  trainShare: number
+  /** Train days for every test day. Together with foldCount it fixes the window lengths. */
+  trainRatio: number
   anchored: boolean
   embargoDays: number
   objective: string
@@ -58,7 +57,7 @@ interface OptimizerState {
   setStrategyType: (t: string) => void
   setGridText: (name: string, text: string) => void
   setFoldCount: (n: number) => void
-  setTrainShare: (n: number) => void
+  setTrainRatio: (n: number) => void
   setAnchored: (b: boolean) => void
   setEmbargoDays: (n: number) => void
   setObjective: (o: string) => void
@@ -98,7 +97,7 @@ export const useOptimizerStore = create<OptimizerState>((set, get) => ({
   strategyType: DEFAULT_STRATEGY,
   gridText: suggestedGridText(DEFAULT_STRATEGY),
   foldCount: 5,
-  trainShare: 0.5,
+  trainRatio: 4,
   anchored: false,
   embargoDays: 0,
   objective: 'sharpe_ratio',
@@ -107,7 +106,7 @@ export const useOptimizerStore = create<OptimizerState>((set, get) => ({
   setStrategyType: (t) => set({ strategyType: t, gridText: suggestedGridText(t) }),
   setGridText: (name, text) => set((s) => ({ gridText: { ...s.gridText, [name]: text } })),
   setFoldCount: (n) => set({ foldCount: n }),
-  setTrainShare: (n) => set({ trainShare: n }),
+  setTrainRatio: (n) => set({ trainRatio: n }),
   setAnchored: (b) => set({ anchored: b }),
   setEmbargoDays: (n) => set({ embargoDays: n }),
   setObjective: (o) => set({ objective: o }),
@@ -150,7 +149,7 @@ export const useOptimizerStore = create<OptimizerState>((set, get) => ({
       strategyType,
       gridText,
       foldCount: run.summary?.n_folds ?? run.folds?.length ?? 5,
-      trainShare: trainShareOf(run),
+      trainRatio: trainRatioOf(run),
       anchored: !!run.anchored,
       embargoDays: run.embargo_days ?? 0,
       objective: run.objective ?? 'sharpe_ratio',
