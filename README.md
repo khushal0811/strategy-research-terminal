@@ -13,7 +13,7 @@ Live demo: https://strategy-research-terminal.vercel.app
 - Run the backtest and watch the equity curve, trades, and metrics update live over a WebSocket.
 - Run a walk-forward optimization from the Optimizer tab: give each parameter a list or range of values, and see per-fold train and test results, the overfitting gap, and the top combinations.
 - Save finished backtests and optimizations to PostgreSQL and reopen them later from one history list.
-- Optional AI: describe a stock universe in plain English, and generate a performance report for a finished backtest. AI is not used to choose or configure strategies.
+- Optional AI: describe a stock universe in plain English, and generate a short written review of a finished backtest. The review is given the run's real settings and numbers and told not to go beyond them. AI is not used to choose or configure strategies.
 - Set your own commission and slippage defaults.
 
 ## How it works
@@ -26,7 +26,7 @@ Next.js (Vercel)  --REST / WebSocket-->  FastAPI (Render)  -->  backtesting engi
 
 - **Auth.** Supabase signs the user in. The backend never sees a password: it checks the Supabase access token against the project's public keys (JWKS).
 - **Running a backtest.** `POST /api/backtest/run` validates the request, downloads missing data, and returns a run id. The browser then connects to `WS /ws/backtest/{run_id}` and sends its token as the first message (not in the URL). The engine runs in a worker thread and pushes messages to the socket through an `asyncio.Queue`.
-- **Optimizing.** `POST /api/optimize/run` validates the grid (names, types, ranges, cross-field rules, size caps), downloads missing data, and returns a run id with the fold and combination counts. `WS /ws/optimize/{run_id}` then streams `progress`, `fold` and `complete` messages, and accepts `{"action": "stop"}` to cancel. The walk-forward logic lives in the engine (`engine/walkforward.py`).
+- **Optimizing.** `POST /api/optimize/run` validates the grid (names, types, ranges, cross-field rules, size caps), downloads missing data, and returns a run id with the fold and combination counts. The request carries a fold count and a train-to-test ratio; the server derives the train and test days from them so the windows tile the date range, and stores both with the saved run so it reproduces exactly. `WS /ws/optimize/{run_id}` then streams `progress`, `fold` and `complete` messages, and accepts `{"action": "stop"}` to cancel. The walk-forward logic lives in the engine (`engine/walkforward.py`).
 - **Limits.** At most 2 backtests run at once (`BACKTEST_MAX_CONCURRENT`). Optimizations have their own limit of 1 (`OPTIMIZE_MAX_CONCURRENT`) so they cannot starve backtests, and a request over `OPTIMIZE_MAX_RUNS` (3000) backtests is refused. Others are told to retry.
 - **AI features.** `POST /api/llm/chat` forwards to Groq. It needs a signed-in user and is rate limited per user. The Groq key exists only on the backend.
 - **Database.** SQLAlchemy (async) with Alembic migrations, applied on startup.
